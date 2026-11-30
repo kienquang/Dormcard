@@ -1,0 +1,11 @@
+<JavaCardProject name="DormCard">
+<USER>
+<PKG name="dorm" aid="99 88 77 66 55" major="0" minor="0">
+<APPLET aid="99 88 77 66 55 00" instanceaid="" parameter="" authority="" privileges="" index="-31800" name="DormApplet"/>
+</PKG>
+<Libs/>
+</USER>
+<DebugInfo>
+<Protocol name="T01"/>
+</DebugInfo>
+</JavaCardProject>

@@ -1,0 +1,1744 @@
+// converted by version 1.3
+// on Mon Nov 30 08:07:43 ICT 2026
+
+.package dorm {
+	.aid 0x99:0x88:0x77:0x66:0x55;
+	.version 1.0;
+
+	.imports {
+		0xA0:0x0:0x0:0x0:0x62:0x1:0x1 1.3;		//javacard/framework
+		0xA0:0x0:0x0:0x0:0x62:0x1:0x2 1.3;		//javacard/security
+		0xA0:0x0:0x0:0x0:0x62:0x0:0x1 1.0;		//java/lang
+	}
+
+	.applet {
+		0x99:0x88:0x77:0x66:0x55:0x0 DormApplet;
+	}
+
+	.constantPool {
+		// 0
+		instanceFieldRef byte DormApplet/state;
+		// 1
+		instanceFieldRef byte DormApplet/progress;
+		// 2
+		instanceFieldRef short DormApplet/photoLen;
+		// 3
+		instanceFieldRef byte[] DormApplet/cardId;
+		// 4
+		instanceFieldRef byte[] DormApplet/profile;
+		// 5
+		instanceFieldRef byte[] DormApplet/photo;
+		// 6
+		instanceFieldRef 0.9 DormApplet/pin;
+		// 7
+		instanceFieldRef 0.9 DormApplet/puk;
+		// 8
+		instanceFieldRef KeyVault DormApplet/vault;
+		// 9
+		instanceFieldRef Session DormApplet/session;
+		// 10
+		instanceFieldRef 1.14 DormApplet/rnd;
+		// 11
+		instanceFieldRef byte[] Session/challenge;
+		// 12
+		instanceFieldRef byte[] KeyVault/kAdmin;
+		// 13
+		instanceFieldRef byte[] KeyVault/termMaster;
+		// 14
+		instanceFieldRef byte[] Session/f;
+		// 15
+		classRef KeyVault;
+		// 16
+		staticMethodRef KeyVault/<init>()V;
+		// 17
+		virtualMethodRef 0.3.2([BSB)V;		// register([BSB)V
+		// 18
+		classRef Session;
+		// 19
+		staticMethodRef Session/<init>()V;
+		// 20
+		staticMethodRef 0.3.0()V;		// javacard/framework/Applet.<init>()V
+		// 21
+		staticMethodRef 1.14.0(B)Ljavacard/security/RandomData;;		// javacard/security/RandomData.getInstance(B)Ljavacard/security/RandomData;
+			.descriptor	Ljavacard/security/RandomData;	1.14;
+
+		// 22
+		staticMethodRef DormApplet/<init>()V;
+		// 23
+		virtualMethodRef 0.9.5()V;		// reset()V
+		// 24
+		virtualMethodRef Session/clear()V;
+		// 25
+		virtualMethodRef 0.3.3()Z;		// selectingApplet()Z
+		// 26
+		virtualMethodRef 0.10.1()[B;		// getBuffer()[B
+		// 27
+		staticMethodRef 0.7.1(S)V;		// javacard/framework/ISOException.throwIt(S)V
+		// 28
+		staticMethodRef DormApplet/verifyPin(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 29
+		staticMethodRef DormApplet/changePin(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 30
+		staticMethodRef DormApplet/unblockPuk(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 31
+		staticMethodRef DormApplet/unblockAdmin(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 32
+		staticMethodRef DormApplet/getStatus(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 33
+		staticMethodRef DormApplet/logout()V;
+		// 34
+		staticMethodRef DormApplet/setField(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 35
+		staticMethodRef DormApplet/getField(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 36
+		staticMethodRef DormApplet/writePhoto(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 37
+		staticMethodRef DormApplet/readPhoto(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 38
+		staticMethodRef DormApplet/getChallenge(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 39
+		staticMethodRef DormApplet/authAdmin(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 40
+		staticMethodRef DormApplet/personalize(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 41
+		staticMethodRef DormApplet/setState(Ljavacard/framework/APDU;)V;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 42
+		staticMethodRef DormApplet/requireActive()V;
+		// 43
+		staticMethodRef DormApplet/receive(Ljavacard/framework/APDU;)S;
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+		// 44
+		staticMethodRef DormApplet/checkDigits([BSS)V;
+		// 45
+		staticMethodRef DormApplet/checkPinOrThrow([BS)V;
+		// 46
+		virtualMethodRef Session/setPinOk()V;
+		// 47
+		virtualMethodRef Session/isPinOk()Z;
+		// 48
+		virtualMethodRef 0.9.8([BSB)V;		// update([BSB)V
+		// 49
+		staticMethodRef DormApplet/checkOrThrow(Ljavacard/framework/OwnerPIN;[BSB)V;
+			.descriptor	Ljavacard/framework/OwnerPIN;	0.9;
+
+		// 50
+		virtualMethodRef Session/isAdminOk()Z;
+		// 51
+		staticMethodRef 0.8.1()V;		// javacard/framework/JCSystem.beginTransaction()V
+		// 52
+		virtualMethodRef 0.9.6()V;		// resetAndUnblock()V
+		// 53
+		staticMethodRef 0.8.2()V;		// javacard/framework/JCSystem.commitTransaction()V
+		// 54
+		virtualMethodRef 0.9.2()B;		// getTriesRemaining()B
+		// 55
+		staticMethodRef 0.16.2([BS[BSS)S;		// javacard/framework/Util.arrayCopyNonAtomic([BS[BSS)S
+		// 56
+		virtualMethodRef 0.10.8(SS)V;		// setOutgoingAndSend(SS)V
+		// 57
+		staticMethodRef DormApplet/isAdminField(S)Z;
+		// 58
+		staticMethodRef DormApplet/requireAuth()V;
+		// 59
+		staticFieldRef byte[] DormApplet/FIELD_MAX;
+		// 60
+		staticFieldRef short[] DormApplet/SLOT_OFF;
+		// 61
+		staticMethodRef 0.16.1([BS[BSS)S;		// javacard/framework/Util.arrayCopy([BS[BSS)S
+		// 62
+		staticMethodRef 0.16.6([BSS)S;		// javacard/framework/Util.setShort([BSS)S
+		// 63
+		staticMethodRef 0.16.5(BB)S;		// javacard/framework/Util.makeShort(BB)S
+		// 64
+		virtualMethodRef 0.10.7()S;		// setOutgoing()S
+		// 65
+		virtualMethodRef 0.10.9(S)V;		// setOutgoingLength(S)V
+		// 66
+		virtualMethodRef 0.10.4(SS)V;		// sendBytes(SS)V
+		// 67
+		classRef 0.9;		// javacard/framework/OwnerPIN
+		// 68
+		virtualMethodRef 1.14.1([BSS)V;		// generateData([BSS)V
+		// 69
+		virtualMethodRef Session/setChallengeValid()V;
+		// 70
+		virtualMethodRef Session/hasChallenge()Z;
+		// 71
+		virtualMethodRef Session/clearChallenge()V;
+		// 72
+		staticMethodRef 0.9.0(BB)V;		// javacard/framework/OwnerPIN.<init>(BB)V
+		// 73
+		staticMethodRef 0.16.0([BS[BSS)B;		// javacard/framework/Util.arrayCompare([BS[BSS)B
+		// 74
+		virtualMethodRef Session/setAdminOk()V;
+		// 75
+		classRef DormApplet;
+		// 76
+		virtualMethodRef Session/clearPinOk()V;
+		// 77
+		virtualMethodRef 0.9.1([BSB)Z;		// check([BSB)Z
+		// 78
+		virtualMethodRef 0.10.6()S;		// setIncomingAndReceive()S
+		// 79
+		virtualMethodRef 0.10.3(S)S;		// receiveBytes(S)S
+		// 80
+		staticMethodRef 2.0.0()V;		// java/lang/Object.<init>()V
+		// 81
+		staticMethodRef 0.8.13(SB)[B;		// javacard/framework/JCSystem.makeTransientByteArray(SB)[B
+		// 82
+		virtualMethodRef 0.3.1()V;		// register()V
+		// 83
+		staticMethodRef 0.16.3([BSSB)S;		// javacard/framework/Util.arrayFillNonAtomic([BSSB)S
+	}
+
+	.class public DormApplet 0 extends 0.3 {		// extends javacard/framework/Applet
+
+		.fields {
+			final byte[] cardId 0;		// [B
+			private final byte[] profile 1;		// [B
+			private final byte[] photo 2;		// [B
+			private final 0.9 pin 3;		// Ljavacard/framework/OwnerPIN;
+			private final 0.9 puk 4;		// Ljavacard/framework/OwnerPIN;
+			final KeyVault vault 5;		// Ldorm/KeyVault;
+			final Session session 6;		// Ldorm/Session;
+			private final 1.14 rnd 7;		// Ljavacard/security/RandomData;
+			private byte state 8;		// B
+			private byte progress 9;		// B
+			private short photoLen 10;		// S
+			static final byte CLA_DORM = -80;		// B
+			static final byte VERSION = 1;		// B
+			static final byte INS_VERIFY_PIN = 32;		// B
+			static final byte INS_CHANGE_PIN = 33;		// B
+			static final byte INS_UNBLOCK_PUK = 34;		// B
+			static final byte INS_UNBLOCK_ADMIN = 35;		// B
+			static final byte INS_GET_STATUS = 36;		// B
+			static final byte INS_LOGOUT = 37;		// B
+			static final byte INS_SET_FIELD = 48;		// B
+			static final byte INS_GET_FIELD = 49;		// B
+			static final byte INS_WRITE_PHOTO = 50;		// B
+			static final byte INS_READ_PHOTO = 51;		// B
+			static final byte INS_GET_CHALLENGE = 97;		// B
+			static final byte INS_AUTH_ADMIN = 99;		// B
+			static final byte INS_PERSONALIZE = 112;		// B
+			static final byte INS_SET_STATE = -128;		// B
+			static final byte STATE_BLANK = 0;		// B
+			static final byte STATE_ACTIVE = 1;		// B
+			static final byte STATE_LOCKED = 2;		// B
+			static final byte STATE_TERMINATED = 3;		// B
+			static final short PIN_LEN = 6;		// S
+			static final short PUK_LEN = 8;		// S
+			static final short PHOTO_MAX = 4096;		// S
+			static final short PHOTO_CHUNK = 192;		// S
+			private static final byte BIT_IDENTITY = 1;		// B
+			private static final byte BIT_KEYS = 2;		// B
+			private static final byte FINAL_REQUIRED = 3;		// B
+			private static final byte[] FIELD_MAX = {12,48,8,32,8,8,8};		// [B
+			private static final short[] SLOT_OFF = {0,13,62,71,104,113,122};		// [S
+			private static final short PROFILE_SIZE = 131;		// S
+			private static final byte FIELD_PHOTO_LEN = 16;		// B
+		}
+
+		.publicMethodTable 4 {
+			equals(Ljava/lang/Object;)Z;
+			register()V;
+			register([BSB)V;
+			selectingApplet()Z;
+			deselect()V;
+			getShareableInterfaceObject(Ljavacard/framework/AID;B)Ljavacard/framework/Shareable;;
+			select()Z;
+			process(Ljavacard/framework/APDU;)V;
+		}
+
+		.packageMethodTable 0 {
+			state()B;
+		}
+
+		.method public static install([BSB)V 0 {
+			.stack 5;
+			.locals 1;
+
+				L0:	new 75;		// dorm/DormApplet
+					dup;
+					invokespecial 22;		// dorm/DormApplet.<init>()V
+					astore_3;
+				L1:	aload_0;
+					sload_1;
+					baload;
+					ifne L3;
+				L2:	aload_3;
+					invokevirtual 82;		// register()V
+					goto L4;
+				L3:	aload_3;
+					aload_0;
+					sload_1;
+					sconst_1;
+					sadd;
+					aload_0;
+					sload_1;
+					baload;
+					invokevirtual 17;		// register([BSB)V
+				L4:	return;
+		}
+
+		.method private <init>()V {
+			.stack 5;
+			.locals 0;
+
+				L0:	aload_0;
+					invokespecial 20;		// javacard/framework/Applet.<init>()V
+					aload_0;
+					sconst_0;
+					putfield_b 0;		// byte dorm/DormApplet.state
+					aload_0;
+					sconst_0;
+					putfield_b 1;		// byte dorm/DormApplet.progress
+					aload_0;
+					sconst_0;
+					putfield_s 2;		// short dorm/DormApplet.photoLen
+					aload_0;
+					bspush 8;
+					newarray 11;
+					putfield_a 3;		// reference dorm/DormApplet.cardId
+					aload_0;
+					sspush 131;
+					newarray 11;
+					putfield_a 4;		// reference dorm/DormApplet.profile
+					aload_0;
+					sspush 4096;
+					newarray 11;
+					putfield_a 5;		// reference dorm/DormApplet.photo
+					aload_0;
+					new 67;		// javacard/framework/OwnerPIN
+					dup;
+					sconst_3;
+					bspush 6;
+					invokespecial 72;		// javacard/framework/OwnerPIN.<init>(BB)V
+					putfield_a 6;		// reference dorm/DormApplet.pin
+					aload_0;
+					new 67;		// javacard/framework/OwnerPIN
+					dup;
+					bspush 10;
+					bspush 8;
+					invokespecial 72;		// javacard/framework/OwnerPIN.<init>(BB)V
+					putfield_a 7;		// reference dorm/DormApplet.puk
+					aload_0;
+					new 15;		// dorm/KeyVault
+					dup;
+					invokespecial 16;		// dorm/KeyVault.<init>()V
+					putfield_a 8;		// reference dorm/DormApplet.vault
+					aload_0;
+					new 18;		// dorm/Session
+					dup;
+					invokespecial 19;		// dorm/Session.<init>()V
+					putfield_a 9;		// reference dorm/DormApplet.session
+					aload_0;
+					sconst_2;
+					invokestatic 21;		// javacard/security/RandomData.getInstance(B)Ljavacard/security/RandomData;
+					putfield_a 10;		// reference dorm/DormApplet.rnd
+					return;
+		}
+
+		.method  state()B 128 {
+			.stack 1;
+			.locals 0;
+
+				L0:	getfield_b_this 0;		// byte dorm/DormApplet.state
+					sreturn;
+		}
+
+		.method public deselect()V 4 {
+			.stack 1;
+			.locals 0;
+
+				L0:	getfield_a_this 6;		// reference dorm/DormApplet.pin
+					invokevirtual 23;		// reset()V
+					getfield_a_this 7;		// reference dorm/DormApplet.puk
+					invokevirtual 23;		// reset()V
+					getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 24;		// clear()V
+					return;
+		}
+
+		.method public process(Ljavacard/framework/APDU;)V 7 {
+			.stack 2;
+			.locals 1;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokevirtual 25;		// selectingApplet()Z
+					ifeq L2;
+				L1:	return;
+				L2:	aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L3:	aload_2;
+					sconst_0;
+					baload;
+					bspush -80;
+					if_scmpeq L5;
+				L4:	sspush 28160;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L5:	aload_2;
+					sconst_1;
+					baload;
+					slookupswitch L20 14 -128 L19 32 L6 33 L7 34 L8 35 L9 36 L10 37 L11 48 L12 49 L13 50 L14 51 L15 97 L16 99 L17 112 L18;
+				L6:	aload_0;
+					aload_1;
+					invokespecial 28;		// dorm/DormApplet.verifyPin(Ljavacard/framework/APDU;)V
+					goto L21;
+				L7:	aload_0;
+					aload_1;
+					invokespecial 29;		// dorm/DormApplet.changePin(Ljavacard/framework/APDU;)V
+					goto L21;
+				L8:	aload_0;
+					aload_1;
+					invokespecial 30;		// dorm/DormApplet.unblockPuk(Ljavacard/framework/APDU;)V
+					goto L21;
+				L9:	aload_0;
+					aload_1;
+					invokespecial 31;		// dorm/DormApplet.unblockAdmin(Ljavacard/framework/APDU;)V
+					goto L21;
+				L10:	aload_0;
+					aload_1;
+					invokespecial 32;		// dorm/DormApplet.getStatus(Ljavacard/framework/APDU;)V
+					goto L21;
+				L11:	aload_0;
+					invokespecial 33;		// dorm/DormApplet.logout()V
+					goto L21;
+				L12:	aload_0;
+					aload_1;
+					invokespecial 34;		// dorm/DormApplet.setField(Ljavacard/framework/APDU;)V
+					goto L21;
+				L13:	aload_0;
+					aload_1;
+					invokespecial 35;		// dorm/DormApplet.getField(Ljavacard/framework/APDU;)V
+					goto L21;
+				L14:	aload_0;
+					aload_1;
+					invokespecial 36;		// dorm/DormApplet.writePhoto(Ljavacard/framework/APDU;)V
+					goto L21;
+				L15:	aload_0;
+					aload_1;
+					invokespecial 37;		// dorm/DormApplet.readPhoto(Ljavacard/framework/APDU;)V
+					goto L21;
+				L16:	aload_0;
+					aload_1;
+					invokespecial 38;		// dorm/DormApplet.getChallenge(Ljavacard/framework/APDU;)V
+					goto L21;
+				L17:	aload_0;
+					aload_1;
+					invokespecial 39;		// dorm/DormApplet.authAdmin(Ljavacard/framework/APDU;)V
+					goto L21;
+				L18:	aload_0;
+					aload_1;
+					invokespecial 40;		// dorm/DormApplet.personalize(Ljavacard/framework/APDU;)V
+					goto L21;
+				L19:	aload_0;
+					aload_1;
+					invokespecial 41;		// dorm/DormApplet.setState(Ljavacard/framework/APDU;)V
+					goto L21;
+				L20:	sspush 27904;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L21:	return;
+		}
+
+		.method private verifyPin(Ljavacard/framework/APDU;)V {
+			.stack 3;
+			.locals 2;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokespecial 42;		// dorm/DormApplet.requireActive()V
+					aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L1:	aload_0;
+					aload_1;
+					invokespecial 43;		// dorm/DormApplet.receive(Ljavacard/framework/APDU;)S
+					sstore_3;
+				L2:	sload_3;
+					bspush 6;
+					if_scmpeq L4;
+				L3:	sspush 26368;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L4:	aload_2;
+					sconst_5;
+					bspush 6;
+					invokestatic 44;		// dorm/DormApplet.checkDigits([BSS)V
+					aload_0;
+					aload_2;
+					sconst_5;
+					invokespecial 45;		// dorm/DormApplet.checkPinOrThrow([BS)V
+					getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 46;		// setPinOk()V
+					return;
+		}
+
+		.method private changePin(Ljavacard/framework/APDU;)V {
+			.stack 4;
+			.locals 4;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokespecial 42;		// dorm/DormApplet.requireActive()V
+					getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 47;		// isPinOk()Z
+					ifne L2;
+				L1:	sspush 27010;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L2:	aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L3:	aload_0;
+					aload_1;
+					invokespecial 43;		// dorm/DormApplet.receive(Ljavacard/framework/APDU;)S
+					sstore_3;
+				L4:	sload_3;
+					bspush 12;
+					if_scmpeq L6;
+				L5:	sspush 26368;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L6:	sconst_5;
+					sstore 4;
+				L7:	bspush 11;
+					sstore 5;
+				L8:	aload_2;
+					sload 4;
+					bspush 6;
+					invokestatic 44;		// dorm/DormApplet.checkDigits([BSS)V
+					aload_2;
+					sload 5;
+					bspush 6;
+					invokestatic 44;		// dorm/DormApplet.checkDigits([BSS)V
+					aload_0;
+					aload_2;
+					sload 4;
+					invokespecial 45;		// dorm/DormApplet.checkPinOrThrow([BS)V
+					getfield_a_this 6;		// reference dorm/DormApplet.pin
+					aload_2;
+					sload 5;
+					bspush 6;
+					invokevirtual 48;		// update([BSB)V
+					return;
+		}
+
+		.method private unblockPuk(Ljavacard/framework/APDU;)V {
+			.stack 4;
+			.locals 4;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokespecial 42;		// dorm/DormApplet.requireActive()V
+					aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L1:	aload_0;
+					aload_1;
+					invokespecial 43;		// dorm/DormApplet.receive(Ljavacard/framework/APDU;)S
+					sstore_3;
+				L2:	sload_3;
+					bspush 14;
+					if_scmpeq L4;
+				L3:	sspush 26368;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L4:	sconst_5;
+					sstore 4;
+				L5:	bspush 13;
+					sstore 5;
+				L6:	aload_2;
+					sload 4;
+					bspush 8;
+					invokestatic 44;		// dorm/DormApplet.checkDigits([BSS)V
+					aload_2;
+					sload 5;
+					bspush 6;
+					invokestatic 44;		// dorm/DormApplet.checkDigits([BSS)V
+					getfield_a_this 7;		// reference dorm/DormApplet.puk
+					aload_2;
+					sload 4;
+					bspush 8;
+					invokestatic 49;		// dorm/DormApplet.checkOrThrow(Ljavacard/framework/OwnerPIN;[BSB)V
+					getfield_a_this 6;		// reference dorm/DormApplet.pin
+					aload_2;
+					sload 5;
+					bspush 6;
+					invokevirtual 48;		// update([BSB)V
+					getfield_a_this 7;		// reference dorm/DormApplet.puk
+					invokevirtual 23;		// reset()V
+					getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 24;		// clear()V
+					return;
+		}
+
+		.method private unblockAdmin(Ljavacard/framework/APDU;)V {
+			.stack 4;
+			.locals 2;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokespecial 42;		// dorm/DormApplet.requireActive()V
+					getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 50;		// isAdminOk()Z
+					ifne L2;
+				L1:	sspush 27010;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L2:	aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L3:	aload_0;
+					aload_1;
+					invokespecial 43;		// dorm/DormApplet.receive(Ljavacard/framework/APDU;)S
+					sstore_3;
+				L4:	sload_3;
+					bspush 6;
+					if_scmpeq L6;
+				L5:	sspush 26368;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L6:	aload_2;
+					sconst_5;
+					bspush 6;
+					invokestatic 44;		// dorm/DormApplet.checkDigits([BSS)V
+					invokestatic 51;		// javacard/framework/JCSystem.beginTransaction()V
+					getfield_a_this 6;		// reference dorm/DormApplet.pin
+					aload_2;
+					sconst_5;
+					bspush 6;
+					invokevirtual 48;		// update([BSB)V
+					getfield_a_this 7;		// reference dorm/DormApplet.puk
+					invokevirtual 52;		// resetAndUnblock()V
+					invokestatic 53;		// javacard/framework/JCSystem.commitTransaction()V
+					return;
+		}
+
+		.method private getStatus(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 1;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L1:	aload_2;
+					sconst_0;
+					getfield_b_this 0;		// byte dorm/DormApplet.state
+					bastore;
+					aload_2;
+					sconst_1;
+					getfield_a_this 6;		// reference dorm/DormApplet.pin
+					invokevirtual 54;		// getTriesRemaining()B
+					bastore;
+					aload_2;
+					sconst_2;
+					getfield_a_this 7;		// reference dorm/DormApplet.puk
+					invokevirtual 54;		// getTriesRemaining()B
+					bastore;
+					getfield_a_this 3;		// reference dorm/DormApplet.cardId
+					sconst_0;
+					aload_2;
+					sconst_3;
+					bspush 8;
+					invokestatic 55;		// javacard/framework/Util.arrayCopyNonAtomic([BS[BSS)S
+					pop;
+					aload_2;
+					bspush 11;
+					sconst_1;
+					bastore;
+					aload_1;
+					sconst_0;
+					bspush 12;
+					invokevirtual 56;		// setOutgoingAndSend(SS)V
+					return;
+		}
+
+		.method private logout()V {
+			.stack 1;
+			.locals 0;
+
+				L0:	getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 24;		// clear()V
+					getfield_a_this 6;		// reference dorm/DormApplet.pin
+					invokevirtual 23;		// reset()V
+					getfield_a_this 7;		// reference dorm/DormApplet.puk
+					invokevirtual 23;		// reset()V
+					return;
+		}
+
+		.method private setField(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 5;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokespecial 42;		// dorm/DormApplet.requireActive()V
+					aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L1:	aload_2;
+					sconst_2;
+					baload;
+					sspush 255;
+					sand;
+					sstore_3;
+				L2:	sload_3;
+					sconst_1;
+					if_scmplt L4;
+				L3:	sload_3;
+					bspush 7;
+					if_scmple L5;
+				L4:	sspush 27270;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L5:	sload_3;
+					invokestatic 57;		// dorm/DormApplet.isAdminField(S)Z
+					ifeq L8;
+				L6:	getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 50;		// isAdminOk()Z
+					ifne L9;
+				L7:	sspush 27010;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+					goto L9;
+				L8:	aload_0;
+					invokespecial 58;		// dorm/DormApplet.requireAuth()V
+				L9:	aload_0;
+					aload_1;
+					invokespecial 43;		// dorm/DormApplet.receive(Ljavacard/framework/APDU;)S
+					sstore 4;
+				L10:	sload_3;
+					sconst_1;
+					ssub;
+					sstore 5;
+				L11:	sload 4;
+					getstatic_a 59;		// reference dorm/DormApplet.FIELD_MAX
+					sload 5;
+					baload;
+					if_scmple L13;
+				L12:	sspush 26368;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L13:	getstatic_a 60;		// reference dorm/DormApplet.SLOT_OFF
+					sload 5;
+					saload;
+					sstore 6;
+				L14:	invokestatic 51;		// javacard/framework/JCSystem.beginTransaction()V
+					getfield_a_this 4;		// reference dorm/DormApplet.profile
+					sload 6;
+					sload 4;
+					s2b;
+					bastore;
+					sload 4;
+					ifle L16;
+				L15:	aload_2;
+					sconst_5;
+					getfield_a_this 4;		// reference dorm/DormApplet.profile
+					sload 6;
+					sconst_1;
+					sadd;
+					sload 4;
+					invokestatic 61;		// javacard/framework/Util.arrayCopy([BS[BSS)S
+					pop;
+				L16:	invokestatic 53;		// javacard/framework/JCSystem.commitTransaction()V
+					return;
+		}
+
+		.method private getField(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 5;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokespecial 42;		// dorm/DormApplet.requireActive()V
+					aload_0;
+					invokespecial 58;		// dorm/DormApplet.requireAuth()V
+					aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L1:	aload_2;
+					sconst_2;
+					baload;
+					sspush 255;
+					sand;
+					sstore_3;
+				L2:	sload_3;
+					bspush 16;
+					if_scmpne L4;
+				L3:	aload_2;
+					sconst_0;
+					getfield_s_this 2;		// short dorm/DormApplet.photoLen
+					invokestatic 62;		// javacard/framework/Util.setShort([BSS)S
+					pop;
+					aload_1;
+					sconst_0;
+					sconst_2;
+					invokevirtual 56;		// setOutgoingAndSend(SS)V
+					return;
+				L4:	sload_3;
+					sconst_1;
+					if_scmplt L6;
+				L5:	sload_3;
+					bspush 7;
+					if_scmple L7;
+				L6:	sspush 27270;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L7:	sload_3;
+					sconst_1;
+					ssub;
+					sstore 4;
+				L8:	getstatic_a 60;		// reference dorm/DormApplet.SLOT_OFF
+					sload 4;
+					saload;
+					sstore 5;
+				L9:	getfield_a_this 4;		// reference dorm/DormApplet.profile
+					sload 5;
+					baload;
+					sspush 255;
+					sand;
+					sstore 6;
+				L10:	sload 6;
+					ifne L12;
+				L11:	return;
+				L12:	getfield_a_this 4;		// reference dorm/DormApplet.profile
+					sload 5;
+					sconst_1;
+					sadd;
+					aload_2;
+					sconst_0;
+					sload 6;
+					invokestatic 55;		// javacard/framework/Util.arrayCopyNonAtomic([BS[BSS)S
+					pop;
+					aload_1;
+					sconst_0;
+					sload 6;
+					invokevirtual 56;		// setOutgoingAndSend(SS)V
+					return;
+		}
+
+		.method private writePhoto(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 4;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokespecial 42;		// dorm/DormApplet.requireActive()V
+					aload_0;
+					invokespecial 58;		// dorm/DormApplet.requireAuth()V
+					aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L1:	aload_2;
+					sconst_2;
+					baload;
+					aload_2;
+					sconst_3;
+					baload;
+					invokestatic 63;		// javacard/framework/Util.makeShort(BB)S
+					sstore_3;
+				L2:	aload_0;
+					aload_1;
+					invokespecial 43;		// dorm/DormApplet.receive(Ljavacard/framework/APDU;)S
+					sstore 4;
+				L3:	sload 4;
+					sspush 192;
+					if_scmple L5;
+				L4:	sspush 26368;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L5:	sload_3;
+					iflt L7;
+				L6:	sload_3;
+					bspush 15;
+					sand;
+					ifeq L8;
+				L7:	sspush 27270;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L8:	sload_3;
+					ifne L10;
+				L9:	aload_0;
+					sconst_0;
+					putfield_s 2;		// short dorm/DormApplet.photoLen
+					goto L12;
+				L10:	sload_3;
+					getfield_s_this 2;		// short dorm/DormApplet.photoLen
+					if_scmple L12;
+				L11:	sspush 27270;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L12:	sload_3;
+					sload 4;
+					sadd;
+					sspush 4096;
+					if_scmple L14;
+				L13:	sspush 27264;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L14:	aload_2;
+					sconst_5;
+					getfield_a_this 5;		// reference dorm/DormApplet.photo
+					sload_3;
+					sload 4;
+					invokestatic 61;		// javacard/framework/Util.arrayCopy([BS[BSS)S
+					pop;
+					sload_3;
+					sload 4;
+					sadd;
+					sstore 5;
+				L15:	sload 5;
+					getfield_s_this 2;		// short dorm/DormApplet.photoLen
+					if_scmple L17;
+				L16:	aload_0;
+					sload 5;
+					putfield_s 2;		// short dorm/DormApplet.photoLen
+				L17:	return;
+		}
+
+		.method private readPhoto(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 4;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_0;
+					invokespecial 42;		// dorm/DormApplet.requireActive()V
+					aload_0;
+					invokespecial 58;		// dorm/DormApplet.requireAuth()V
+					aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L1:	aload_2;
+					sconst_2;
+					baload;
+					aload_2;
+					sconst_3;
+					baload;
+					invokestatic 63;		// javacard/framework/Util.makeShort(BB)S
+					sstore_3;
+				L2:	sload_3;
+					iflt L5;
+				L3:	sload_3;
+					bspush 15;
+					sand;
+					ifne L5;
+				L4:	sload_3;
+					getfield_s_this 2;		// short dorm/DormApplet.photoLen
+					if_scmple L6;
+				L5:	sspush 27270;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L6:	aload_1;
+					invokevirtual 64;		// setOutgoing()S
+					sstore 4;
+				L7:	getfield_s_this 2;		// short dorm/DormApplet.photoLen
+					sload_3;
+					ssub;
+					sstore 5;
+				L8:	sload 5;
+					sspush 192;
+					if_scmple L10;
+				L9:	sspush 192;
+					sstore 5;
+				L10:	sload 5;
+					sload 4;
+					if_scmple L12;
+				L11:	sload 4;
+					sstore 5;
+				L12:	getfield_a_this 5;		// reference dorm/DormApplet.photo
+					sload_3;
+					aload_2;
+					sconst_0;
+					sload 5;
+					invokestatic 55;		// javacard/framework/Util.arrayCopyNonAtomic([BS[BSS)S
+					pop;
+					aload_1;
+					sload 5;
+					invokevirtual 65;		// setOutgoingLength(S)V
+					aload_1;
+					sconst_0;
+					sload 5;
+					invokevirtual 66;		// sendBytes(SS)V
+					return;
+		}
+
+		.method private getChallenge(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 1;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	getfield_b_this 0;		// byte dorm/DormApplet.state
+					ifne L2;
+				L1:	sspush 27013;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L2:	aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L3:	getfield_a_this 10;		// reference dorm/DormApplet.rnd
+					getfield_a_this 9;		// reference dorm/DormApplet.session
+					getfield_a 11;		// reference dorm/Session.challenge
+					sconst_0;
+					bspush 8;
+					invokevirtual 68;		// generateData([BSS)V
+					getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 69;		// setChallengeValid()V
+					getfield_a_this 9;		// reference dorm/DormApplet.session
+					getfield_a 11;		// reference dorm/Session.challenge
+					sconst_0;
+					aload_2;
+					sconst_0;
+					bspush 8;
+					invokestatic 55;		// javacard/framework/Util.arrayCopyNonAtomic([BS[BSS)S
+					pop;
+					aload_1;
+					sconst_0;
+					bspush 8;
+					invokevirtual 56;		// setOutgoingAndSend(SS)V
+					return;
+		}
+
+		.method private authAdmin(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 3;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	getfield_b_this 0;		// byte dorm/DormApplet.state
+					ifeq L2;
+				L1:	getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 70;		// hasChallenge()Z
+					ifne L3;
+				L2:	sspush 27013;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L3:	aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L4:	aload_0;
+					aload_1;
+					invokespecial 43;		// dorm/DormApplet.receive(Ljavacard/framework/APDU;)S
+					sstore_3;
+				L5:	getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 71;		// clearChallenge()V
+					sload_3;
+					bspush 16;
+					if_scmpeq L7;
+				L6:	sspush 26368;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L7:	aload_2;
+					sconst_5;
+					getfield_a_this 8;		// reference dorm/DormApplet.vault
+					getfield_a 12;		// reference dorm/KeyVault.kAdmin
+					sconst_0;
+					bspush 16;
+					invokestatic 73;		// javacard/framework/Util.arrayCompare([BS[BSS)B
+					ifne L9;
+				L8:	sconst_1;
+					goto L10;
+				L9:	sconst_0;
+				L10:	sstore 4;
+				L11:	sload 4;
+					ifne L13;
+				L12:	sspush 27010;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L13:	getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 74;		// setAdminOk()V
+					return;
+		}
+
+		.method private setState(Ljavacard/framework/APDU;)V {
+			.stack 2;
+			.locals 1;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 50;		// isAdminOk()Z
+					ifne L2;
+				L1:	sspush 27010;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L2:	aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					sconst_2;
+					baload;
+					sstore_2;
+				L3:	getfield_b_this 0;		// byte dorm/DormApplet.state
+					sconst_3;
+					if_scmpne L5;
+				L4:	sspush 25600;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L5:	getfield_b_this 0;		// byte dorm/DormApplet.state
+					ifne L7;
+				L6:	sspush 27013;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L7:	sload_2;
+					sconst_1;
+					if_scmpne L10;
+				L8:	getfield_b_this 0;		// byte dorm/DormApplet.state
+					sconst_2;
+					if_scmpeq L15;
+				L9:	sspush 27013;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+					goto L15;
+				L10:	sload_2;
+					sconst_2;
+					if_scmpne L13;
+				L11:	getfield_b_this 0;		// byte dorm/DormApplet.state
+					sconst_1;
+					if_scmpeq L15;
+				L12:	sspush 27013;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+					goto L15;
+				L13:	sload_2;
+					sconst_3;
+					if_scmpeq L15;
+				L14:	sspush 27270;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L15:	aload_0;
+					sload_2;
+					putfield_b 0;		// byte dorm/DormApplet.state
+					return;
+		}
+
+		.method private personalize(Ljavacard/framework/APDU;)V {
+			.stack 5;
+			.locals 5;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	getfield_b_this 0;		// byte dorm/DormApplet.state
+					ifeq L2;
+				L1:	sspush 27013;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L2:	aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L3:	aload_2;
+					sconst_2;
+					baload;
+					sstore_3;
+				L4:	sload_3;
+					slookupswitch L25 3 1 L5 2 L13 6 L20;
+				L5:	aload_0;
+					aload_1;
+					invokespecial 43;		// dorm/DormApplet.receive(Ljavacard/framework/APDU;)S
+					sstore 4;
+				L6:	getfield_b_this 1;		// byte dorm/DormApplet.progress
+					sconst_1;
+					sand;
+					ifeq L8;
+				L7:	sspush 27013;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L8:	sload 4;
+					bspush 22;
+					if_scmpeq L10;
+				L9:	sspush 26368;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L10:	bspush 13;
+					sstore 5;
+				L11:	sload 5;
+					bspush 6;
+					sadd;
+					sstore 6;
+				L12:	aload_2;
+					sload 5;
+					bspush 6;
+					invokestatic 44;		// dorm/DormApplet.checkDigits([BSS)V
+					aload_2;
+					sload 6;
+					bspush 8;
+					invokestatic 44;		// dorm/DormApplet.checkDigits([BSS)V
+					aload_2;
+					sconst_5;
+					getfield_a_this 3;		// reference dorm/DormApplet.cardId
+					sconst_0;
+					bspush 8;
+					invokestatic 61;		// javacard/framework/Util.arrayCopy([BS[BSS)S
+					pop;
+					getfield_a_this 6;		// reference dorm/DormApplet.pin
+					aload_2;
+					sload 5;
+					bspush 6;
+					invokevirtual 48;		// update([BSB)V
+					getfield_a_this 7;		// reference dorm/DormApplet.puk
+					aload_2;
+					sload 6;
+					bspush 8;
+					invokevirtual 48;		// update([BSB)V
+					aload_0;
+					dup;
+					getfield_b 1;		// byte dorm/DormApplet.progress
+					sconst_1;
+					sor;
+					putfield_b 1;		// byte dorm/DormApplet.progress
+					goto L26;
+				L13:	aload_0;
+					aload_1;
+					invokespecial 43;		// dorm/DormApplet.receive(Ljavacard/framework/APDU;)S
+					sstore 4;
+				L14:	getfield_b_this 1;		// byte dorm/DormApplet.progress
+					sconst_1;
+					sand;
+					ifeq L16;
+				L15:	getfield_b_this 1;		// byte dorm/DormApplet.progress
+					sconst_2;
+					sand;
+					ifeq L17;
+				L16:	sspush 27013;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L17:	sload 4;
+					bspush 32;
+					if_scmpeq L19;
+				L18:	sspush 26368;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L19:	aload_2;
+					sconst_5;
+					getfield_a_this 8;		// reference dorm/DormApplet.vault
+					getfield_a 12;		// reference dorm/KeyVault.kAdmin
+					sconst_0;
+					bspush 16;
+					invokestatic 61;		// javacard/framework/Util.arrayCopy([BS[BSS)S
+					pop;
+					aload_2;
+					bspush 21;
+					getfield_a_this 8;		// reference dorm/DormApplet.vault
+					getfield_a 13;		// reference dorm/KeyVault.termMaster
+					sconst_0;
+					bspush 16;
+					invokestatic 61;		// javacard/framework/Util.arrayCopy([BS[BSS)S
+					pop;
+					aload_0;
+					dup;
+					getfield_b 1;		// byte dorm/DormApplet.progress
+					sconst_2;
+					sor;
+					putfield_b 1;		// byte dorm/DormApplet.progress
+					goto L26;
+				L20:	aload_2;
+					sconst_4;
+					baload;
+					ifeq L22;
+				L21:	sspush 26368;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L22:	getfield_b_this 1;		// byte dorm/DormApplet.progress
+					sconst_3;
+					sand;
+					sconst_3;
+					if_scmpeq L24;
+				L23:	sspush 27013;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L24:	aload_0;
+					sconst_1;
+					putfield_b 0;		// byte dorm/DormApplet.state
+					goto L26;
+				L25:	sspush 27270;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L26:	return;
+		}
+
+		.method private requireActive()V {
+			.stack 2;
+			.locals 0;
+
+				L0:	getfield_b_this 0;		// byte dorm/DormApplet.state
+					sconst_3;
+					if_scmpne L2;
+				L1:	sspush 25600;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L2:	getfield_b_this 0;		// byte dorm/DormApplet.state
+					sconst_1;
+					if_scmpeq L4;
+				L3:	sspush 27013;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L4:	return;
+		}
+
+		.method private requireAuth()V {
+			.stack 1;
+			.locals 0;
+
+				L0:	getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 47;		// isPinOk()Z
+					ifne L3;
+				L1:	getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 50;		// isAdminOk()Z
+					ifne L3;
+				L2:	sspush 27010;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L3:	return;
+		}
+
+		.method private static isAdminField(S)Z {
+			.stack 2;
+			.locals 0;
+
+				L0:	sload_0;
+					sconst_1;
+					if_scmpeq L5;
+				L1:	sload_0;
+					sconst_3;
+					if_scmpeq L5;
+				L2:	sload_0;
+					sconst_5;
+					if_scmpeq L5;
+				L3:	sload_0;
+					bspush 6;
+					if_scmpeq L5;
+				L4:	sload_0;
+					bspush 7;
+					if_scmpne L6;
+				L5:	sconst_1;
+					goto L7;
+				L6:	sconst_0;
+				L7:	sreturn;
+		}
+
+		.method private checkPinOrThrow([BS)V {
+			.stack 4;
+			.locals 1;
+
+				L0:	getfield_a_this 6;		// reference dorm/DormApplet.pin
+					invokevirtual 54;		// getTriesRemaining()B
+					ifne L2;
+				L1:	getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 76;		// clearPinOk()V
+					sspush 27011;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L2:	getfield_a_this 6;		// reference dorm/DormApplet.pin
+					aload_1;
+					sload_2;
+					bspush 6;
+					invokevirtual 77;		// check([BSB)Z
+					ifne L7;
+				L3:	getfield_a_this 6;		// reference dorm/DormApplet.pin
+					invokevirtual 54;		// getTriesRemaining()B
+					sstore_3;
+				L4:	sload_3;
+					ifne L6;
+				L5:	getfield_a_this 9;		// reference dorm/DormApplet.session
+					invokevirtual 76;		// clearPinOk()V
+				L6:	sspush 25536;
+					sload_3;
+					sor;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L7:	return;
+		}
+
+		.method private static checkOrThrow(Ljavacard/framework/OwnerPIN;[BSB)V {
+			.stack 4;
+			.locals 0;
+
+			.descriptor	Ljavacard/framework/OwnerPIN;	0.9;
+
+				L0:	aload_0;
+					invokevirtual 54;		// getTriesRemaining()B
+					ifne L2;
+				L1:	sspush 27011;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L2:	aload_0;
+					aload_1;
+					sload_2;
+					sload_3;
+					invokevirtual 77;		// check([BSB)Z
+					ifne L4;
+				L3:	sspush 25536;
+					aload_0;
+					invokevirtual 54;		// getTriesRemaining()B
+					sor;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L4:	return;
+		}
+
+		.method private static checkDigits([BSS)V {
+			.stack 3;
+			.locals 2;
+
+				L0:	sconst_0;
+					sstore_3;
+				L1:	sload_3;
+					sload_2;
+					if_scmpge L7;
+				L2:	aload_0;
+					sload_1;
+					sload_3;
+					sadd;
+					baload;
+					sstore 4;
+				L3:	sload 4;
+					bspush 48;
+					if_scmplt L5;
+				L4:	sload 4;
+					bspush 57;
+					if_scmple L6;
+				L5:	sspush 27264;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L6:	sinc 3 1;
+					goto L1;
+				L7:	return;
+		}
+
+		.method private receive(Ljavacard/framework/APDU;)S {
+			.stack 3;
+			.locals 4;
+
+			.descriptor	Ljavacard/framework/APDU;	0.10;
+
+				L0:	aload_1;
+					invokevirtual 26;		// getBuffer()[B
+					astore_2;
+				L1:	aload_1;
+					invokevirtual 78;		// setIncomingAndReceive()S
+					sstore_3;
+				L2:	aload_2;
+					sconst_4;
+					baload;
+					sspush 255;
+					sand;
+					sstore 4;
+				L3:	sload_3;
+					sload 4;
+					if_scmpge L9;
+				L4:	aload_1;
+					sconst_5;
+					sload_3;
+					sadd;
+					invokevirtual 79;		// receiveBytes(S)S
+					sstore 5;
+				L5:	sload 5;
+					ifgt L7;
+				L6:	sspush 26368;
+					invokestatic 27;		// javacard/framework/ISOException.throwIt(S)V
+				L7:	sload_3;
+					sload 5;
+					sadd;
+					sstore_3;
+				L8:	goto L3;
+				L9:	sload 4;
+					sreturn;
+		}
+
+	}
+
+	.class final KeyVault extends 2.0 {		// extends java/lang/Object
+
+		.fields {
+			final byte[] kAdmin 0;		// [B
+			final byte[] termMaster 1;		// [B
+		}
+
+		.publicMethodTable 1 {
+			equals(Ljava/lang/Object;)Z;
+		}
+
+		.packageMethodTable 0 {
+		}
+
+		.method  <init>()V {
+			.stack 2;
+			.locals 0;
+
+				L0:	aload_0;
+					invokespecial 80;		// java/lang/Object.<init>()V
+					aload_0;
+					bspush 16;
+					newarray 11;
+					putfield_a 12;		// reference dorm/KeyVault.kAdmin
+					aload_0;
+					bspush 16;
+					newarray 11;
+					putfield_a 13;		// reference dorm/KeyVault.termMaster
+					return;
+		}
+
+	}
+
+	.class final Session extends 2.0 {		// extends java/lang/Object
+
+		.fields {
+			private final byte[] f 0;		// [B
+			final byte[] challenge 1;		// [B
+			static final byte TERM_NONE = 0;		// B
+			static final byte TERM_GATE = 1;		// B
+			static final byte TERM_CASHIER = 2;		// B
+			private static final short F_PIN = 0;		// S
+			private static final short F_ADMIN = 1;		// S
+			private static final short F_CHAL = 2;		// S
+			private static final short F_TYPE = 3;		// S
+			private static final short F_ID = 4;		// S
+		}
+
+		.publicMethodTable 1 {
+			equals(Ljava/lang/Object;)Z;
+		}
+
+		.packageMethodTable 0 {
+			isPinOk()Z;
+			isAdminOk()Z;
+			isTerminalOk(B)Z;
+			hasChallenge()Z;
+			setPinOk()V;
+			clearPinOk()V;
+			setAdminOk()V;
+			setChallengeValid()V;
+			setTerminalOk(B[BS)V;
+			copyTerminalId([BS)V;
+			clearChallenge()V;
+			clear()V;
+		}
+
+		.method  <init>()V {
+			.stack 3;
+			.locals 0;
+
+				L0:	aload_0;
+					invokespecial 80;		// java/lang/Object.<init>()V
+					aload_0;
+					bspush 8;
+					sconst_2;
+					invokestatic 81;		// javacard/framework/JCSystem.makeTransientByteArray(SB)[B
+					putfield_a 14;		// reference dorm/Session.f
+					aload_0;
+					bspush 8;
+					sconst_2;
+					invokestatic 81;		// javacard/framework/JCSystem.makeTransientByteArray(SB)[B
+					putfield_a 11;		// reference dorm/Session.challenge
+					return;
+		}
+
+		.method  isPinOk()Z 128 {
+			.stack 2;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_0;
+					baload;
+					sconst_1;
+					if_scmpne L2;
+				L1:	sconst_1;
+					goto L3;
+				L2:	sconst_0;
+				L3:	sreturn;
+		}
+
+		.method  isAdminOk()Z 129 {
+			.stack 2;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_1;
+					baload;
+					sconst_1;
+					if_scmpne L2;
+				L1:	sconst_1;
+					goto L3;
+				L2:	sconst_0;
+				L3:	sreturn;
+		}
+
+		.method  isTerminalOk(B)Z 130 {
+			.stack 2;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_3;
+					baload;
+					sload_1;
+					if_scmpne L3;
+				L1:	sload_1;
+					ifeq L3;
+				L2:	sconst_1;
+					goto L4;
+				L3:	sconst_0;
+				L4:	sreturn;
+		}
+
+		.method  hasChallenge()Z 131 {
+			.stack 2;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_2;
+					baload;
+					sconst_1;
+					if_scmpne L2;
+				L1:	sconst_1;
+					goto L3;
+				L2:	sconst_0;
+				L3:	sreturn;
+		}
+
+		.method  setPinOk()V 132 {
+			.stack 3;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_0;
+					sconst_1;
+					bastore;
+					return;
+		}
+
+		.method  clearPinOk()V 133 {
+			.stack 3;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_0;
+					sconst_0;
+					bastore;
+					return;
+		}
+
+		.method  setAdminOk()V 134 {
+			.stack 3;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_1;
+					sconst_1;
+					bastore;
+					return;
+		}
+
+		.method  setChallengeValid()V 135 {
+			.stack 3;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_2;
+					sconst_1;
+					bastore;
+					return;
+		}
+
+		.method  setTerminalOk(B[BS)V 136 {
+			.stack 5;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_3;
+					sload_1;
+					bastore;
+					aload_2;
+					sload_3;
+					getfield_a_this 14;		// reference dorm/Session.f
+					sconst_4;
+					sconst_4;
+					invokestatic 55;		// javacard/framework/Util.arrayCopyNonAtomic([BS[BSS)S
+					pop;
+					return;
+		}
+
+		.method  copyTerminalId([BS)V 137 {
+			.stack 5;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_4;
+					aload_1;
+					sload_2;
+					sconst_4;
+					invokestatic 55;		// javacard/framework/Util.arrayCopyNonAtomic([BS[BSS)S
+					pop;
+					return;
+		}
+
+		.method  clearChallenge()V 138 {
+			.stack 4;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_2;
+					sconst_0;
+					bastore;
+					getfield_a_this 11;		// reference dorm/Session.challenge
+					sconst_0;
+					bspush 8;
+					sconst_0;
+					invokestatic 83;		// javacard/framework/Util.arrayFillNonAtomic([BSSB)S
+					pop;
+					return;
+		}
+
+		.method  clear()V 139 {
+			.stack 4;
+			.locals 0;
+
+				L0:	getfield_a_this 14;		// reference dorm/Session.f
+					sconst_0;
+					bspush 8;
+					sconst_0;
+					invokestatic 83;		// javacard/framework/Util.arrayFillNonAtomic([BSSB)S
+					pop;
+					getfield_a_this 11;		// reference dorm/Session.challenge
+					sconst_0;
+					bspush 8;
+					sconst_0;
+					invokestatic 83;		// javacard/framework/Util.arrayFillNonAtomic([BSSB)S
+					pop;
+					return;
+		}
+
+	}
+
+	.class final Sw extends 2.0 {		// extends java/lang/Object
+
+		.fields {
+			static final short WRONG_PIN_BASE = 25536;		// S
+			static final short PIN_BLOCKED = 27011;		// S
+			static final short NOT_AUTHORIZED = 27010;		// S
+			static final short CONDITIONS = 27013;		// S
+			static final short CARD_EXPIRED = 27012;		// S
+			static final short CARD_TERMINATED = 25600;		// S
+			static final short TIME_REGRESSION = 27015;		// S
+			static final short NO_FUNDS = 27268;		// S
+			static final short BAD_DATA = 27264;		// S
+			static final short BAD_P1P2 = 27270;		// S
+			static final short WRONG_LENGTH = 26368;		// S
+			static final short UNKNOWN = 28416;		// S
+		}
+
+		.publicMethodTable 1 {
+			equals(Ljava/lang/Object;)Z;
+		}
+
+		.packageMethodTable 0 {
+		}
+
+		.method private <init>()V {
+			.stack 1;
+			.locals 0;
+
+				L0:	aload_0;
+					invokespecial 80;		// java/lang/Object.<init>()V
+					return;
+		}
+
+	}
+
+}

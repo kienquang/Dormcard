@@ -1,0 +1,28 @@
+# Sao chep thanh application-local.yml (cung thu muc) roi dien thong tin may cua ban.
+# application-local.yml da nam trong .gitignore: khong bao gio dua mat khau len git.
+spring:
+  datasource:
+    url: jdbc:sqlserver://localhost;instanceName=VANHUNG;databaseName=KtxBackend;encrypt=true;trustServerCertificate=true;
+    username: sa
+    password: "DIEN_MAT_KHAU_CUA_BAN"
+
+ktx:
+  security:
+    # Chuoi ngau nhien it nhat 32 ky tu. Tao bang PowerShell:
+    #   -join ((1..48) | ForEach-Object { [char](Get-Random -InputObject ((48..57) + (65..90) + (97..122))) })
+    jwt-secret: "DIEN_CHUOI_NGAU_NHIEN"
+    bootstrap-admin:
+      username: admin
+      password: "DIEN_MAT_KHAU_TAM"
+  # Khoa phat hanh the va nap tien. Chay: java -cp target/classes vn.kma.ktx.crypto.KeyGenTool
+  # roi dan khoi "keys:" in ra vao day (thut le 2 dau cach, ngang hang voi "security:"). Doi khoa thi the cu khong dung duoc.
+  keys:
+    issuer-private-key: ""
+    admin-master: ""
+    terminal-master: ""
+  # Bat man "Gia lap the" de thu va demo (khong bat khi van hanh that).
+  simulator:
+    enabled: false
+  # Nap du lieu demo mot lan (nen tro datasource sang database rieng, vi du KtxDemo).
+  demo:
+    seed: false

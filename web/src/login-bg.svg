@@ -1,0 +1,72 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice">
+  <!-- Hình nền đăng nhập: ký túc xá và thẻ nội trú, tông đỏ trắng. Tự vẽ cho đồ án. -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7a0719"/>
+      <stop offset="0.55" stop-color="#b30f2a"/>
+      <stop offset="1" stop-color="#e0394c"/>
+    </linearGradient>
+    <pattern id="windows" width="52" height="62" patternUnits="userSpaceOnUse">
+      <rect x="12" y="12" width="28" height="34" rx="3" fill="#f6c6cc"/>
+      <path d="M26 12v34M12 29h28" stroke="#fff" stroke-width="2"/>
+    </pattern>
+  </defs>
+
+  <rect width="1600" height="900" fill="url(#sky)"/>
+  <circle cx="1420" cy="120" r="210" fill="#fff" opacity="0.07"/>
+  <circle cx="1420" cy="120" r="120" fill="#fff" opacity="0.08"/>
+  <circle cx="80" cy="60" r="260" fill="#fff" opacity="0.05"/>
+  <g fill="#fff" opacity="0.18">
+    <rect x="560" y="120" width="170" height="30" rx="15"/>
+    <rect x="605" y="96" width="90" height="44" rx="22"/>
+    <rect x="1040" y="230" width="140" height="24" rx="12"/>
+    <rect x="1075" y="212" width="70" height="34" rx="17"/>
+  </g>
+
+  <!-- Thẻ nội trú -->
+  <g transform="translate(110 130) rotate(-9)">
+    <rect x="10" y="16" width="330" height="208" rx="18" fill="#3d020c" opacity="0.3"/>
+    <rect width="330" height="208" rx="18" fill="#fff"/>
+    <path d="M0 18a18 18 0 0 1 18-18h294a18 18 0 0 1 18 18v36H0z" fill="#c8102e"/>
+    <text x="22" y="35" font-family="Segoe UI, sans-serif" font-size="19" font-weight="700" fill="#fff">THẺ NỘI TRÚ</text>
+    <rect x="22" y="76" width="52" height="40" rx="7" fill="#e9c46a"/>
+    <path d="M22 89h52M22 103h52M40 76v40M57 76v40" stroke="#a9822d" stroke-width="2" fill="none"/>
+    <circle cx="276" cy="105" r="24" fill="#f6c6cc"/>
+    <path d="M244 172c2-26 17-39 32-39s30 13 32 39z" fill="#f6c6cc"/>
+    <rect x="22" y="138" width="160" height="13" rx="6" fill="#d9a3ab"/>
+    <rect x="22" y="162" width="110" height="11" rx="5" fill="#eccdd1"/>
+  </g>
+
+  <!-- Tòa nhà -->
+  <g>
+    <rect x="60" y="500" width="250" height="320" fill="#fff"/>
+    <rect x="60" y="484" width="250" height="20" fill="#f6c6cc"/>
+    <rect x="81" y="514" width="208" height="248" fill="url(#windows)"/>
+    <rect x="330" y="400" width="300" height="420" fill="#fdf1f2"/>
+    <rect x="315" y="380" width="330" height="24" fill="#f6c6cc"/>
+    <rect x="350" y="420" width="260" height="310" fill="url(#windows)"/>
+    <rect x="445" y="740" width="70" height="80" rx="6" fill="#9e0b25"/>
+    <path d="M480 740v80" stroke="#fff" stroke-width="3"/>
+    <rect x="395" y="344" width="170" height="36" rx="6" fill="#fff"/>
+    <text x="480" y="369" text-anchor="middle" font-family="Segoe UI, sans-serif" font-size="20" font-weight="700" fill="#c8102e">KÝ TÚC XÁ</text>
+    <rect x="650" y="540" width="210" height="280" fill="#fff"/>
+    <path d="M638 540l117-70 117 70z" fill="#f6c6cc"/>
+    <rect x="677" y="558" width="156" height="186" fill="url(#windows)"/>
+  </g>
+  <g fill="#fbe3e6" opacity="0.5">
+    <rect x="900" y="640" width="150" height="180"/>
+    <rect x="1070" y="590" width="120" height="230"/>
+    <rect x="1210" y="670" width="180" height="150"/>
+    <rect x="1410" y="620" width="130" height="200"/>
+  </g>
+
+  <!-- Cây và nền -->
+  <g fill="#6e0516">
+    <circle cx="30" cy="778" r="38"/><rect x="25" y="800" width="10" height="30"/>
+    <circle cx="640" cy="786" r="30"/><rect x="636" y="805" width="8" height="25"/>
+    <circle cx="890" cy="772" r="42"/><rect x="885" y="800" width="10" height="30"/>
+    <circle cx="1560" cy="780" r="36"/><rect x="1555" y="805" width="10" height="25"/>
+  </g>
+  <rect y="820" width="1600" height="80" fill="#57030f"/>
+  <path d="M440 820h80l60 80H380z" fill="#fff" opacity="0.18"/>
+</svg>

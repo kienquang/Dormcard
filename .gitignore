@@ -1,0 +1,11 @@
+target/
+node_modules/
+dist/
+.angular/
+*.p12
+*.env
+.env*
+application-local.yml
+data/
+*.log
+*.zip

@@ -1,0 +1,42 @@
+server:
+  port: ${KTX_API_PORT:8080}
+
+spring:
+  application:
+    name: ktx-backend
+  config:
+    # Giong appsettings.Development.json: file rieng cua tung may, ghi de cac gia tri ben duoi.
+    # Dat o thu muc backend/ (ngoai resources) nen khong bi dong goi vao jar va khong dua len git.
+    import: optional:file:./application-local.yml
+  datasource:
+    # Dung database rieng (vi du KtxBackend), khong dung chung voi ban thu nghiem cu.
+    url: ${KTX_DB_URL}
+    username: ${KTX_DB_USER}
+    password: ${KTX_DB_PASSWORD}
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+
+ktx:
+  security:
+    # Khoa ky JWT (HS256), it nhat 32 byte. Thieu thi ung dung khong khoi dong.
+    jwt-secret: ${KTX_JWT_SECRET:}
+    access-token-lifetime: 15m
+    refresh-token-lifetime: 7d
+    # Chi dung khi he thong chua co quan tri vien; mat khau nay la mat khau tam, phai doi ngay.
+    bootstrap-admin:
+      username: ${KTX_ADMIN_USER:}
+      password: ${KTX_ADMIN_PASSWORD:}
+  # Khoa cua don vi phat hanh. Tao bang vn.kma.ktx.crypto.KeyGenTool. Thieu thi cac API can khoa tra 503.
+  keys:
+    issuer-private-key: ${KTX_ISSUER_PRIVATE_KEY:}
+    admin-master: ${KTX_ADMIN_MASTER:}
+    terminal-master: ${KTX_TERM_MASTER:}
+  # Man "Gia lap the" tren web. Chi bat khi thu hoac demo: quan tri co the tu nap tien vao the gia.
+  simulator:
+    enabled: ${KTX_SIMULATOR:false}
+    # Nhat ky thao tac the gia de dung lai the sau khi khoi dong lai may chu (file chua PIN cua the gia; bo trong de tat).
+    journal-file: ${KTX_SIM_JOURNAL:data/simulated-cards.jsonl}
+  # Nap du lieu demo MOT LAN luc khoi dong. Du lieu khong xoa duoc qua web: nen dung database rieng.
+  demo:
+    seed: ${KTX_DEMO_SEED:false}

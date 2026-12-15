@@ -1,0 +1,1035 @@
+openapi: 3.0.3
+info:
+  title: KTX Backend API
+  version: 0.1.0
+  description: |
+    API của backend thẻ ký túc xá (chủ sở hữu: P3). Bám "Hợp đồng APDU: Thẻ ký túc xá (v0.1)".
+
+    Quy ước:
+    - Dữ liệu nhị phân (cardId, khóa, chữ ký, challenge) là chuỗi hex viết hoa, không dấu cách.
+    - Số tiền là số nguyên đồng. Thời điểm trên thẻ (`timestamp`) là epoch giây UTC.
+    - Lỗi trả về `{ "code": "...", "message": "..." }`; giao diện dịch theo `code`, không theo `message`.
+    - Mọi API trừ đăng nhập và làm mới token cần header `Authorization: Bearer <accessToken>`.
+    - Vai trò: ADMIN, STUDENT, GUARD (bảo vệ cổng), CASHIER (thu phí). GUARD và CASHIER là đề xuất, chờ nhóm duyệt.
+servers:
+  - url: http://localhost:8080
+security:
+  - bearer: []
+tags:
+  - name: auth
+  - name: users
+  - name: dormitory
+  - name: students
+  - name: me
+  - name: cards
+  - name: terminals
+  - name: transactions
+  - name: access
+  - name: billing
+  - name: security
+  - name: reports
+
+paths:
+  /api/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/LoginRequest' }
+      responses:
+        '200': { description: Đăng nhập thành công, content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+  /api/auth/refresh:
+    post:
+      tags: [auth]
+      operationId: refreshToken
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '200': { description: Cặp token mới (token làm mới cũ bị thu hồi), content: { application/json: { schema: { $ref: '#/components/schemas/TokenPair' } } } }
+        '401': { $ref: '#/components/responses/Error' }
+  /api/auth/logout:
+    post:
+      tags: [auth]
+      operationId: logout
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RefreshRequest' }
+      responses:
+        '204': { description: Đã thu hồi token làm mới }
+  /api/auth/me:
+    get:
+      tags: [auth]
+      operationId: currentUser
+      responses:
+        '200': { description: Người đang đăng nhập, content: { application/json: { schema: { $ref: '#/components/schemas/User' } } } }
+  /api/auth/password:
+    post:
+      tags: [auth]
+      operationId: changePassword
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChangePasswordRequest' }
+      responses:
+        '204': { description: Đã đổi mật khẩu }
+        '400': { $ref: '#/components/responses/Error' }
+
+  /api/users:
+    get:
+      tags: [users]
+      operationId: listUsers
+      description: ADMIN
+      parameters:
+        - { name: studentId, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Danh sách tài khoản, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/UserSummary' } } } } }
+    post:
+      tags: [users]
+      operationId: createUser
+      description: ADMIN. Mật khẩu tạm chỉ trả về một lần.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateUserRequest' }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { $ref: '#/components/schemas/CreatedUser' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/users/{id}:
+    patch:
+      tags: [users]
+      operationId: updateUser
+      description: ADMIN. Khóa, mở khóa, đặt lại mật khẩu hoặc đổi vai trò (không áp dụng cho STUDENT). Không tự sửa tài khoản của mình.
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateUserRequest' }
+      responses:
+        '200': { description: Đã cập nhật, content: { application/json: { schema: { $ref: '#/components/schemas/CreatedUser' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /api/buildings:
+    get:
+      tags: [dormitory]
+      operationId: listBuildings
+      responses:
+        '200': { description: Danh sách tòa, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Building' } } } } }
+    post:
+      tags: [dormitory]
+      operationId: createBuilding
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BuildingInput' }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { $ref: '#/components/schemas/Building' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/buildings/{id}:
+    put:
+      tags: [dormitory]
+      operationId: updateBuilding
+      description: ADMIN. Không đổi mã khi tòa đang có người ở.
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BuildingInput' }
+      responses:
+        '200': { description: Đã cập nhật, content: { application/json: { schema: { $ref: '#/components/schemas/Building' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/rooms/{id}:
+    put:
+      tags: [dormitory]
+      operationId: updateRoom
+      description: ADMIN. Không đổi tòa, mã khi phòng đang có người; sức chứa không nhỏ hơn số người ở.
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomInput' }
+      responses:
+        '200': { description: Đã cập nhật, content: { application/json: { schema: { $ref: '#/components/schemas/Room' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/rooms:
+    get:
+      tags: [dormitory]
+      operationId: listRooms
+      parameters:
+        - { name: buildingId, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Danh sách phòng, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Room' } } } } }
+    post:
+      tags: [dormitory]
+      operationId: createRoom
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/RoomInput' }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { $ref: '#/components/schemas/Room' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/students:
+    get:
+      tags: [students]
+      operationId: listStudents
+      description: ADMIN
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200': { description: Một trang sinh viên, content: { application/json: { schema: { $ref: '#/components/schemas/StudentPage' } } } }
+    post:
+      tags: [students]
+      operationId: createStudent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentInput' }
+      responses:
+        '201': { description: Đã tạo, content: { application/json: { schema: { $ref: '#/components/schemas/Student' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/students/{id}:
+    get:
+      tags: [students]
+      operationId: getStudent
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200': { description: Sinh viên, content: { application/json: { schema: { $ref: '#/components/schemas/Student' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [students]
+      operationId: updateStudent
+      description: Đổi contractEnd thì thiết bị đầu cuối phải ghi thẻ (lệnh 30 trường 07 và lệnh 53) trong cùng thao tác.
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/StudentInput' }
+      responses:
+        '200': { description: Đã cập nhật, content: { application/json: { schema: { $ref: '#/components/schemas/Student' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /api/students/{id}/photo:
+    get:
+      tags: [students]
+      operationId: getStudentPhoto
+      description: ADMIN
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      responses:
+        '200': { description: Ảnh thẻ, content: { image/jpeg: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [students]
+      operationId: saveStudentPhoto
+      description: ADMIN. JPEG tối đa 200 KB, mỗi cạnh không quá 1200 điểm ảnh.
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content: { image/jpeg: { schema: { type: string, format: binary } } }
+      responses:
+        '204': { description: Đã lưu }
+        '400': { $ref: '#/components/responses/Error' }
+  /api/me/photo:
+    get:
+      tags: [me]
+      operationId: myPhoto
+      responses:
+        '200': { description: Ảnh thẻ của tôi, content: { image/jpeg: { schema: { type: string, format: binary } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/me/profile:
+    get:
+      tags: [me]
+      operationId: myProfile
+      description: STUDENT. Chỉ dữ liệu của chính mình (máy chủ lấy từ token).
+      responses:
+        '200': { description: Hồ sơ, content: { application/json: { schema: { $ref: '#/components/schemas/Student' } } } }
+  /api/me/cards:
+    get:
+      tags: [me]
+      operationId: myCards
+      responses:
+        '200': { description: Thẻ của tôi, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Card' } } } } }
+  /api/me/transactions:
+    get:
+      tags: [me]
+      operationId: myTransactions
+      parameters: [ { $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' } ]
+      responses:
+        '200': { description: Một trang giao dịch, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionPage' } } } }
+  /api/me/access-logs:
+    get:
+      tags: [me]
+      operationId: myAccessLogs
+      parameters: [ { $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' } ]
+      responses:
+        '200': { description: Một trang lượt vào ra, content: { application/json: { schema: { $ref: '#/components/schemas/AccessLogPage' } } } }
+  /api/me/invoices:
+    get:
+      tags: [me]
+      operationId: myInvoices
+      responses:
+        '200': { description: Khoản thu của tôi, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Invoice' } } } } }
+  /api/me/cards/{cardId}/report-lost:
+    post:
+      tags: [me]
+      operationId: reportCardLost
+      description: Đưa thẻ của chính mình vào blacklist.
+      parameters: [ { $ref: '#/components/parameters/CardId' } ]
+      responses:
+        '204': { description: Đã báo mất }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /api/cards:
+    get:
+      tags: [cards]
+      operationId: listCards
+      parameters: [ { name: studentId, in: query, schema: { type: integer, format: int64 } } ]
+      responses:
+        '200': { description: Thẻ đã phát hành, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Card' } } } } }
+  /api/cards/issuance:
+    post:
+      tags: [cards]
+      operationId: startIssuance
+      description: ADMIN. Trước lệnh 70/02. Trả khóa cần nạp vào thẻ (chỉ qua HTTPS, không ghi log).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/IssuanceRequest' }
+      responses:
+        '201': { description: Khóa để nạp, content: { application/json: { schema: { $ref: '#/components/schemas/IssuanceKeys' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/cards/{cardId}/certificate:
+    post:
+      tags: [cards]
+      operationId: signCardCertificate
+      description: ADMIN. Sau 60/00, trước 70/05. Backend ký preimage cardId ‖ modulus ‖ exponent.
+      parameters: [ { $ref: '#/components/parameters/CardId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PublicKey' }
+      responses:
+        '200': { description: Chứng thư 128 byte, content: { application/json: { schema: { $ref: '#/components/schemas/Certificate' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/cards/{cardId}:
+    get:
+      tags: [cards]
+      operationId: getCard
+      parameters: [ { $ref: '#/components/parameters/CardId' } ]
+      responses:
+        '200': { description: Thẻ, content: { application/json: { schema: { $ref: '#/components/schemas/Card' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/cards/{cardId}/state:
+    put:
+      tags: [cards]
+      operationId: setCardState
+      description: ADMIN. 1 ACTIVE, 2 khóa, 3 hủy (không hồi phục), khớp lệnh 80.
+      parameters: [ { $ref: '#/components/parameters/CardId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CardStateRequest' }
+      responses:
+        '200': { description: Đã cập nhật, content: { application/json: { schema: { $ref: '#/components/schemas/Card' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/cards/{cardId}/admin-auth:
+    post:
+      tags: [cards]
+      operationId: computeAdminResponse
+      description: ADMIN. Tính response cho lệnh 63 từ challenge của lệnh 61.
+      parameters: [ { $ref: '#/components/parameters/CardId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ChallengeRequest' }
+      responses:
+        '200': { description: Response 16 byte, content: { application/json: { schema: { $ref: '#/components/schemas/ChallengeResponse' } } } }
+
+  /api/terminals:
+    get:
+      tags: [terminals]
+      operationId: listTerminals
+      responses:
+        '200': { description: Thiết bị đầu cuối, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Terminal' } } } } }
+    post:
+      tags: [terminals]
+      operationId: registerTerminal
+      description: ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Terminal' }
+      responses:
+        '201': { description: Đã đăng ký, content: { application/json: { schema: { $ref: '#/components/schemas/Terminal' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/terminals/{terminalId}/key:
+    post:
+      tags: [terminals]
+      operationId: getTerminalKey
+      description: >-
+        GUARD (cổng) hoặc CASHIER (thu phí). Cấp khóa riêng của thiết bị
+        = HMAC-SHA256(termMaster, "DCK1" | role | terminalId). Thiết bị tự tính chứng minh cho từng thẻ (lệnh 62);
+        backend không còn tính response thay thiết bị.
+      parameters:
+        - { name: terminalId, in: path, required: true, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Khóa thiết bị 32 byte, content: { application/json: { schema: { $ref: '#/components/schemas/TerminalKey' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /api/cards/{cardId}/topup-tokens:
+    post:
+      tags: [transactions]
+      operationId: createTopupToken
+      description: >-
+        CASHIER. Token cho lệnh TOPUP (42) của giao thức P2, ký trên "DCT1" | cardId | counter | amount | service 0 | timestamp | terminalId.
+        counter = counter hiện tại + 1; thiết bị phải dùng đúng timestamp và terminalId trong phản hồi.
+      parameters: [ { $ref: '#/components/parameters/CardId' } ]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/TopupTokenRequest' }
+      responses:
+        '201': { description: Token, content: { application/json: { schema: { $ref: '#/components/schemas/TopupToken' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/transactions:
+    get:
+      tags: [transactions]
+      operationId: listTransactions
+      parameters:
+        - { name: cardId, in: query, schema: { $ref: '#/components/schemas/HexCardId' } }
+        - { name: studentId, in: query, schema: { type: integer, format: int64 } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200': { description: Một trang giao dịch, content: { application/json: { schema: { $ref: '#/components/schemas/TransactionPage' } } } }
+    post:
+      tags: [transactions]
+      operationId: submitReceipt
+      description: |
+        CASHIER. Gửi biên nhận thẻ đã ký (mục 8 của hợp đồng). Thẻ chỉ trả số dư, counter, chữ ký nên Gateway phải
+        gửi kèm mọi trường của preimage. Lỗi `code`: BAD_SIGNATURE, COUNTER_REPLAY, COUNTER_MISSING,
+        TIMESTAMP_BACKWARDS, TERMINAL_NOT_ALLOWED, CARD_BLACKLISTED, CARD_NOT_ACTIVE, BALANCE_MISMATCH,
+        INVALID_AMOUNT, INVALID_SERVICE.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Receipt' }
+      responses:
+        '201': { description: Đã ghi sổ, content: { application/json: { schema: { $ref: '#/components/schemas/Transaction' } } } }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/gate/cards/{cardId}:
+    get:
+      tags: [access]
+      operationId: gateCheck
+      description: GUARD. Cổng hỏi server trước khi cho thẻ ENTER hoặc EXIT.
+      parameters: [ { $ref: '#/components/parameters/CardId' } ]
+      responses:
+        '200': { description: Kết quả kiểm tra, content: { application/json: { schema: { $ref: '#/components/schemas/GateCheck' } } } }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/access-logs:
+    get:
+      tags: [access]
+      operationId: listAccessLogs
+      parameters:
+        - { name: cardId, in: query, schema: { $ref: '#/components/schemas/HexCardId' } }
+        - { name: violationOnly, in: query, schema: { type: boolean } }
+        - { name: studentId, in: query, schema: { type: integer, format: int64 } }
+        - { $ref: '#/components/parameters/Page' }
+        - { $ref: '#/components/parameters/Size' }
+      responses:
+        '200': { description: Một trang lượt vào ra, content: { application/json: { schema: { $ref: '#/components/schemas/AccessLogPage' } } } }
+    post:
+      tags: [access]
+      operationId: submitAccessEvent
+      description: GUARD. Sau ENTER/EXIT thành công. result 1 nghĩa là trong giờ giới nghiêm.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/AccessEvent' }
+      responses:
+        '201': { description: Đã ghi }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /api/meter-readings:
+    get:
+      tags: [billing]
+      operationId: listMeterReadings
+      parameters:
+        - { name: period, in: query, schema: { $ref: '#/components/schemas/Period' } }
+      responses:
+        '200': { description: Chỉ số công tơ, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/MeterReading' } } } } }
+    post:
+      tags: [billing]
+      operationId: addMeterReading
+      description: CASHIER hoặc ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/MeterReading' }
+      responses:
+        '201': { description: Đã ghi }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/tariffs:
+    get:
+      tags: [billing]
+      operationId: listTariffs
+      description: ADMIN hoặc CASHIER
+      responses:
+        '200': { description: Đơn giá điện nước, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Tariff' } } } } }
+    post:
+      tags: [billing]
+      operationId: addTariff
+      description: ADMIN
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/Tariff' }
+      responses:
+        '201': { description: Đã thêm }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/invoices:
+    get:
+      tags: [billing]
+      operationId: listInvoices
+      parameters:
+        - { name: period, in: query, schema: { $ref: '#/components/schemas/Period' } }
+        - { name: unpaidOnly, in: query, schema: { type: boolean } }
+        - { name: studentId, in: query, schema: { type: integer, format: int64 } }
+      responses:
+        '200': { description: Khoản thu, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/Invoice' } } } } }
+  /api/invoices/generate:
+    post:
+      tags: [billing]
+      operationId: generateInvoices
+      description: ADMIN. Tính tiền điện nước của một kỳ từ chỉ số công tơ.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/GenerateInvoicesRequest' }
+      responses:
+        '201': { description: Số khoản thu đã tạo, content: { application/json: { schema: { type: object, properties: { created: { type: integer } } } } } }
+
+  /api/blacklist:
+    get:
+      tags: [security]
+      operationId: listBlacklist
+      responses:
+        '200': { description: Thẻ bị chặn, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/BlacklistEntry' } } } } }
+    post:
+      tags: [security]
+      operationId: addToBlacklist
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/BlacklistEntry' }
+      responses:
+        '201': { description: Đã chặn }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/blacklist/{cardId}:
+    delete:
+      tags: [security]
+      operationId: removeFromBlacklist
+      parameters: [ { $ref: '#/components/parameters/CardId' } ]
+      responses:
+        '204': { description: Đã gỡ }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/security-alerts:
+    get:
+      tags: [security]
+      operationId: listSecurityAlerts
+      description: ADMIN. Cảnh báo REPLAY, MISSING, LEDGER_MISMATCH cần xử lý thủ công.
+      responses:
+        '200': { description: Cảnh báo, content: { application/json: { schema: { type: array, items: { $ref: '#/components/schemas/SecurityAlert' } } } } }
+  /api/audit-logs:
+    get:
+      tags: [security]
+      operationId: listAuditLogs
+      parameters: [ { $ref: '#/components/parameters/Page' }, { $ref: '#/components/parameters/Size' } ]
+      responses:
+        '200': { description: Một trang nhật ký, content: { application/json: { schema: { $ref: '#/components/schemas/AuditLogPage' } } } }
+  /api/audit-logs/verification:
+    get:
+      tags: [security]
+      operationId: verifyAuditChain
+      description: ADMIN. Kiểm tra chuỗi hash của nhật ký.
+      responses:
+        '200': { description: Kết quả, content: { application/json: { schema: { $ref: '#/components/schemas/AuditVerification' } } } }
+
+  /api/reports/summary:
+    get:
+      tags: [reports]
+      operationId: reportSummary
+      responses:
+        '200': { description: Số liệu tổng quan, content: { application/json: { schema: { $ref: '#/components/schemas/Summary' } } } }
+  /api/reports/transactions:
+    get:
+      tags: [reports]
+      operationId: exportTransactions
+      parameters:
+        - { name: from, in: query, required: true, schema: { type: string, format: date } }
+        - { name: to, in: query, required: true, schema: { type: string, format: date } }
+        - { name: format, in: query, required: true, schema: { type: string, enum: [xlsx, pdf] } }
+      responses:
+        '200': { description: Tệp báo cáo, content: { application/octet-stream: { schema: { type: string, format: binary } } } }
+
+  /api/room-fees:
+    get:
+      tags: [billing]
+      operationId: listRoomFees
+      description: ADMIN
+      responses:
+        '200': { description: Giá phòng theo người mỗi tháng }
+  /api/room-fees/{roomId}:
+    put:
+      tags: [billing]
+      operationId: setRoomFee
+      description: ADMIN
+      parameters: [ { name: roomId, in: path, required: true, schema: { type: integer, format: int64 } } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [monthlyFee], properties: { monthlyFee: { type: integer, format: int64, minimum: 1 } } } } }
+      responses:
+        '204': { description: Đã lưu }
+  /api/room-fees/generate:
+    post:
+      tags: [billing]
+      operationId: generateRoomFees
+      description: ADMIN. Tạo khoản ROOM của một kỳ, chạy lại không trùng.
+      requestBody:
+        required: true
+        content: { application/json: { schema: { $ref: '#/components/schemas/GenerateInvoicesRequest' } } }
+      responses:
+        '201': { description: Số khoản đã tạo }
+  /api/students/{studentId}/residency:
+    get:
+      tags: [students]
+      operationId: residencyHistory
+      description: ADMIN
+      parameters: [ { name: studentId, in: path, required: true, schema: { type: integer, format: int64 } } ]
+      responses:
+        '200': { description: Lịch sử nội trú, mới nhất trước }
+    post:
+      tags: [students]
+      operationId: applyResidency
+      description: ADMIN. CHECK_IN, TRANSFER cần roomId; RENEW cần contractEnd muộn hơn; CHECK_OUT bỏ phòng.
+      parameters: [ { name: studentId, in: path, required: true, schema: { type: integer, format: int64 } } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [type], properties: { type: { type: string, enum: [CHECK_IN, RENEW, TRANSFER, CHECK_OUT] }, roomId: { type: integer, format: int64 }, contractEnd: { type: string, format: date }, note: { type: string, maxLength: 200 } } } } }
+      responses:
+        '201': { description: Đã thực hiện }
+        '409': { $ref: '#/components/responses/Error' }
+  /api/security-alerts/{id}/resolve:
+    post:
+      tags: [security]
+      operationId: resolveAlert
+      description: ADMIN. Cờ cần đối soát chỉ được gỡ khi thẻ không còn cảnh báo mở.
+      parameters: [ { $ref: '#/components/parameters/Id' } ]
+      requestBody:
+        required: true
+        content: { application/json: { schema: { type: object, required: [note], properties: { note: { type: string, maxLength: 200 }, clearReconciliation: { type: boolean } } } } }
+      responses:
+        '200': { description: Đã đóng }
+        '404': { $ref: '#/components/responses/Error' }
+  /api/reports/monthly:
+    get:
+      tags: [reports]
+      operationId: monthlyReport
+      description: ADMIN
+      parameters: [ { name: period, in: query, required: true, schema: { $ref: '#/components/schemas/Period' } } ]
+      responses:
+        '200': { description: Tổng hợp giao dịch, khoản thu, ra vào của tháng }
+
+components:
+  securitySchemes:
+    bearer: { type: http, scheme: bearer, bearerFormat: JWT }
+  parameters:
+    Id: { name: id, in: path, required: true, schema: { type: integer, format: int64 } }
+    CardId: { name: cardId, in: path, required: true, schema: { $ref: '#/components/schemas/HexCardId' } }
+    Page: { name: page, in: query, schema: { type: integer, minimum: 0, default: 0 } }
+    Size: { name: size, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 20 } }
+  responses:
+    Error:
+      description: Lỗi
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code: { type: string, example: COUNTER_REPLAY }
+        message: { type: string }
+    HexCardId: { type: string, pattern: '^[0-9A-F]{16}$', example: '0000000000000001' }
+    Hex16: { type: string, pattern: '^[0-9A-F]{32}$', description: 16 byte }
+    Hex128: { type: string, pattern: '^[0-9A-F]{256}$', description: 128 byte }
+    Hex256: { type: string, pattern: '^[0-9A-F]{512}$', description: 256 byte (RSA-2048) }
+    Money: { type: integer, format: int64, minimum: 0, maximum: 50000000 }
+    Epoch: { type: integer, format: int64, minimum: 0, maximum: 4294967295 }
+    Period: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$', example: '2026-11' }
+    Role: { type: string, enum: [ADMIN, STUDENT, GUARD, CASHIER] }
+    LoginRequest:
+      type: object
+      required: [username, password]
+      properties:
+        username: { type: string, maxLength: 64 }
+        password: { type: string, maxLength: 72 }
+    RefreshRequest:
+      type: object
+      required: [refreshToken]
+      properties:
+        refreshToken: { type: string }
+    ChangePasswordRequest:
+      type: object
+      required: [oldPassword, newPassword]
+      properties:
+        oldPassword: { type: string, maxLength: 72 }
+        newPassword: { type: string, minLength: 10, maxLength: 72 }
+    TokenPair:
+      type: object
+      required: [accessToken, refreshToken, expiresIn, user]
+      properties:
+        accessToken: { type: string }
+        refreshToken: { type: string }
+        expiresIn: { type: integer, description: Giây }
+        user: { $ref: '#/components/schemas/User' }
+    User:
+      type: object
+      required: [id, username, role, mustChangePassword, disabled]
+      properties:
+        id: { type: integer, format: int64 }
+        username: { type: string }
+        role: { $ref: '#/components/schemas/Role' }
+        studentId: { type: integer, format: int64, nullable: true }
+        mustChangePassword: { type: boolean }
+        disabled: { type: boolean }
+    CreateUserRequest:
+      type: object
+      required: [username, role]
+      properties:
+        username: { type: string, maxLength: 64 }
+        role: { $ref: '#/components/schemas/Role' }
+        studentId: { type: integer, format: int64, nullable: true }
+    UpdateUserRequest:
+      type: object
+      properties:
+        disabled: { type: boolean }
+        resetPassword: { type: boolean }
+        role: { $ref: '#/components/schemas/Role' }
+    UserSummary:
+      allOf:
+        - { $ref: '#/components/schemas/User' }
+        - type: object
+          properties:
+            studentCode: { type: string, nullable: true }
+            fullName: { type: string, nullable: true }
+    CreatedUser:
+      type: object
+      required: [user]
+      properties:
+        user: { $ref: '#/components/schemas/User' }
+        temporaryPassword: { type: string, nullable: true }
+    BuildingInput:
+      type: object
+      required: [code, name]
+      properties:
+        code: { type: string, maxLength: 8, description: Ghi vào trường toaNha của thẻ }
+        name: { type: string, maxLength: 100 }
+    Building:
+      allOf:
+        - { $ref: '#/components/schemas/BuildingInput' }
+        - type: object
+          properties:
+            id: { type: integer, format: int64 }
+    RoomInput:
+      type: object
+      required: [buildingId, code, capacity]
+      properties:
+        buildingId: { type: integer, format: int64 }
+        code: { type: string, maxLength: 8, description: Ghi vào trường soPhong của thẻ }
+        capacity: { type: integer, minimum: 1, maximum: 20 }
+    Room:
+      allOf:
+        - { $ref: '#/components/schemas/RoomInput' }
+        - type: object
+          properties:
+            id: { type: integer, format: int64 }
+            occupied: { type: integer }
+            buildingCode: { type: string }
+    StudentInput:
+      type: object
+      required: [studentCode, fullName, dateOfBirth, contractEnd]
+      description: Giới hạn độ dài tính theo byte đúng như mã trường của thẻ (mục 6 của hợp đồng).
+      properties:
+        studentCode: { type: string, maxLength: 12, pattern: '^[A-Za-z0-9]+$' }
+        fullName: { type: string, description: Tối đa 48 byte UTF-8 }
+        dateOfBirth: { type: string, format: date }
+        className: { type: string, description: Tối đa 32 byte UTF-8 }
+        roomId: { type: integer, format: int64, nullable: true }
+        contractEnd: { type: string, format: date }
+    Student:
+      allOf:
+        - { $ref: '#/components/schemas/StudentInput' }
+        - type: object
+          properties:
+            id: { type: integer, format: int64 }
+            roomCode: { type: string, nullable: true }
+            buildingCode: { type: string, nullable: true }
+    StudentPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Student' } }
+        total: { type: integer, format: int64 }
+    Card:
+      type: object
+      properties:
+        cardId: { $ref: '#/components/schemas/HexCardId' }
+        studentId: { type: integer, format: int64 }
+        state: { type: integer, enum: [0, 1, 2, 3] }
+        balance: { $ref: '#/components/schemas/Money' }
+        lastCounter: { type: integer, format: int64 }
+        accessExpiresAt: { $ref: '#/components/schemas/Epoch' }
+        curfewStart: { type: integer, minimum: 0, maximum: 1439 }
+        curfewEnd: { type: integer, minimum: 0, maximum: 1439 }
+        blacklisted: { type: boolean }
+        needsReconciliation: { type: boolean }
+    IssuanceRequest:
+      type: object
+      required: [studentId, cardId]
+      properties:
+        studentId: { type: integer, format: int64 }
+        cardId: { $ref: '#/components/schemas/HexCardId' }
+    IssuanceKeys:
+      type: object
+      properties:
+        cardId: { $ref: '#/components/schemas/HexCardId' }
+        adminCardKey: { $ref: '#/components/schemas/Hex16' }
+        terminalMasterKey: { $ref: '#/components/schemas/Hex16' }
+        issuerModulus: { $ref: '#/components/schemas/Hex256' }
+        issuerExponent: { type: string, pattern: '^[0-9A-F]{6}$' }
+    PublicKey:
+      type: object
+      required: [modulus, exponent]
+      properties:
+        modulus: { $ref: '#/components/schemas/Hex256' }
+        exponent: { type: string, pattern: '^[0-9A-F]{6}$', example: '010001' }
+    Certificate:
+      type: object
+      properties:
+        certificate: { $ref: '#/components/schemas/Hex256' }
+    CardStateRequest:
+      type: object
+      required: [state]
+      properties:
+        state: { type: integer, enum: [1, 2, 3] }
+        reason: { type: string, maxLength: 200 }
+    ChallengeRequest:
+      type: object
+      required: [challenge]
+      properties:
+        challenge: { type: string, pattern: '^[0-9A-F]{16}$', description: 8 byte từ lệnh 61 }
+    ChallengeResponse:
+      type: object
+      properties:
+        response: { $ref: '#/components/schemas/Hex16' }
+    Terminal:
+      type: object
+      required: [terminalId, type, name]
+      properties:
+        terminalId: { type: integer, format: int64, minimum: 1, maximum: 4294967295 }
+        type: { type: integer, enum: [1, 2], description: '1 cổng, 2 thu phí' }
+        name: { type: string, maxLength: 100 }
+        active: { type: boolean }
+    TerminalKey:
+      type: object
+      properties:
+        key: { type: string, pattern: '^[0-9A-F]{64}$', description: 32 byte }
+    TopupTokenRequest:
+      type: object
+      required: [amount, terminalId]
+      properties:
+        amount: { type: integer, format: int64, minimum: 1, maximum: 50000000 }
+        terminalId: { type: integer, format: int64, minimum: 1, description: Quầy thu phí đang hoạt động }
+    TopupToken:
+      type: object
+      properties:
+        amount: { $ref: '#/components/schemas/Money' }
+        counter: { type: integer, format: int64 }
+        timestamp: { $ref: '#/components/schemas/Epoch' }
+        terminalId: { type: integer, format: int64 }
+        token: { $ref: '#/components/schemas/Hex256' }
+    Receipt:
+      type: object
+      required: [type, cardId, counter, amount, serviceCode, timestamp, terminalId, balanceAfter, signature]
+      properties:
+        type: { type: integer, enum: [1, 2], description: '1 nạp, 2 trả' }
+        cardId: { $ref: '#/components/schemas/HexCardId' }
+        counter: { type: integer, format: int64, minimum: 1 }
+        amount: { type: integer, format: int64, minimum: 1, maximum: 50000000 }
+        serviceCode: { type: integer, minimum: 0, maximum: 5, description: '0 khi nạp; 1 điện, 2 nước, 3 giặt là, 4 căng tin, 5 khác' }
+        timestamp: { $ref: '#/components/schemas/Epoch' }
+        terminalId: { type: integer, format: int64 }
+        balanceAfter: { $ref: '#/components/schemas/Money' }
+        signature: { $ref: '#/components/schemas/Hex256' }
+        invoiceId: { type: integer, format: int64, nullable: true }
+    Transaction:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        cardId: { $ref: '#/components/schemas/HexCardId' }
+        counter: { type: integer, format: int64 }
+        type: { type: integer, enum: [1, 2] }
+        amount: { $ref: '#/components/schemas/Money' }
+        serviceCode: { type: integer }
+        balanceAfter: { $ref: '#/components/schemas/Money' }
+        timestamp: { $ref: '#/components/schemas/Epoch' }
+        terminalId: { type: integer, format: int64 }
+    TransactionPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/Transaction' } }
+        total: { type: integer, format: int64 }
+    GateCheck:
+      type: object
+      properties:
+        allowed: { type: boolean }
+        reason: { type: string, nullable: true, enum: [CARD_BLACKLISTED, CARD_NOT_ACTIVE, CARD_EXPIRED] }
+        studentCode: { type: string }
+        fullName: { type: string }
+    AccessEvent:
+      type: object
+      required: [cardId, direction, result, sequence, timestamp, gateId]
+      properties:
+        cardId: { $ref: '#/components/schemas/HexCardId' }
+        direction: { type: integer, enum: [1, 2], description: '1 vào, 2 ra' }
+        result: { type: integer, enum: [0, 1], description: '1 = trong giờ giới nghiêm' }
+        sequence: { type: integer, minimum: 0, maximum: 65535 }
+        timestamp: { $ref: '#/components/schemas/Epoch' }
+        gateId: { type: integer, format: int64 }
+    AccessLogPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AccessEvent' } }
+        total: { type: integer, format: int64 }
+    Tariff:
+      type: object
+      required: [kind, unitPrice, validFrom]
+      properties:
+        kind: { type: string, enum: [ELECTRIC, WATER] }
+        unitPrice: { type: integer, format: int64, minimum: 1 }
+        validFrom: { $ref: '#/components/schemas/Period' }
+    MeterReading:
+      type: object
+      required: [roomId, kind, period, reading]
+      properties:
+        roomId: { type: integer, format: int64 }
+        kind: { type: string, enum: [ELECTRIC, WATER] }
+        period: { $ref: '#/components/schemas/Period' }
+        reading: { type: integer, format: int64, minimum: 0, description: Chỉ số cộng dồn (kWh hoặc m3) }
+    Invoice:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        studentId: { type: integer, format: int64 }
+        kind: { type: string, enum: [ELECTRIC, WATER, OTHER, ROOM] }
+        period: { $ref: '#/components/schemas/Period' }
+        amount: { $ref: '#/components/schemas/Money' }
+        paidTransactionId: { type: integer, format: int64, nullable: true }
+        paid: { type: boolean }
+        detail:
+          type: object
+          nullable: true
+          description: Cách tính chốt lúc tạo. Điện nước chia cho occupants người; tiền phòng quantity là số tháng.
+          properties:
+            roomCode: { type: string, nullable: true }
+            previousReading: { type: integer, format: int64, nullable: true }
+            currentReading: { type: integer, format: int64, nullable: true }
+            quantity: { type: integer, format: int64 }
+            unitPrice: { type: integer, format: int64 }
+            occupants: { type: integer }
+    GenerateInvoicesRequest:
+      type: object
+      required: [period]
+      properties:
+        period: { $ref: '#/components/schemas/Period' }
+    BlacklistEntry:
+      type: object
+      required: [cardId, reason]
+      properties:
+        cardId: { $ref: '#/components/schemas/HexCardId' }
+        reason: { type: string, maxLength: 200 }
+        addedAt: { type: string, format: date-time }
+    SecurityAlert:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        cardId: { $ref: '#/components/schemas/HexCardId' }
+        kind: { type: string, enum: [REPLAY, MISSING, LEDGER_MISMATCH, BAD_SIGNATURE] }
+        detail: { type: string }
+        createdAt: { type: string, format: date-time }
+    AuditLog:
+      type: object
+      properties:
+        id: { type: integer, format: int64 }
+        occurredAt: { type: string, format: date-time }
+        actor: { type: string }
+        action: { type: string }
+        objectType: { type: string }
+        objectId: { type: string }
+        description: { type: string }
+    AuditLogPage:
+      type: object
+      properties:
+        items: { type: array, items: { $ref: '#/components/schemas/AuditLog' } }
+        total: { type: integer, format: int64 }
+    AuditVerification:
+      type: object
+      properties:
+        intact: { type: boolean }
+        firstBrokenId: { type: integer, format: int64, nullable: true }
+    Summary:
+      type: object
+      properties:
+        students: { type: integer }
+        activeCards: { type: integer }
+        totalBalance: { type: integer, format: int64 }
+        unpaidInvoices: { type: integer }
+        curfewViolationsThisMonth: { type: integer }
+        openAlerts: { type: integer }

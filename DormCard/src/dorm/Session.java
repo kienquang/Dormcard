@@ -21,6 +21,7 @@ final class Session {
     void setPinOk()   { f[F_PIN] = 1; }
     void clearPinOk() { f[F_PIN] = 0; }
     void setAdminOk() { f[F_ADMIN] = 1; }
+    void clearAdminOk() { f[F_ADMIN] = 0; }
     void setChallengeValid() { f[F_CHAL] = 1; }
 
     void setTerminalOk(byte type, byte[] id, short off) {

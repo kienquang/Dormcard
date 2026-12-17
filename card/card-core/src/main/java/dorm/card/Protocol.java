@@ -18,7 +18,7 @@ final class Protocol {
     static final int GET_FIELD = 0x31;
     static final int WRITE_PHOTO = 0x32;
     static final int READ_PHOTO = 0x33;
-    static final int AUTH_ADMIN = 0x63;
+    static final int AUTH_ADMIN = 0x73;
     static final int ADMIN_KEY_LENGTH = 16;
     static final int FIELD_MAX_LENGTH = 48;
     static final int GET_STATUS = 0x24;
@@ -32,8 +32,8 @@ final class Protocol {
     static final int GET_PUBKEY = 0x53;
     static final int STAGE_TOKEN = 0x54;
     static final int GET_RECEIPT = 0x55;
-    static final int GET_CHALLENGE = 0x61;
-    static final int AUTH_TERMINAL = 0x62;
+    static final int GET_CHALLENGE = 0x71;
+    static final int AUTH_TERMINAL = 0x72;
     static final int PERSONALIZE = 0x70;
     static final int CARD_ID_LENGTH = 8;
     static final int TERMINAL_PROOF_LENGTH = 32;

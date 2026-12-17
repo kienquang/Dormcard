@@ -14,8 +14,8 @@ Thiết lập dùng CLA `B0`, AID applet `998877665500` và APDU ngắn. Số tr
 | `53` | `GET_PUBKEY` | P1 là số nửa `0` hoặc `1`, P2 `00`. | 128 byte đầu hoặc cuối modulus RSA-2048. Exponent là `65537`. |
 | `54` | `STAGE_TOPUP` | P1 là `0` rồi `1`, P2 `00`, 128 byte chữ ký mỗi lệnh. Cần phiên thu phí. | `9000` |
 | `55` | `GET_RECEIPT` | P1 `0` hoặc `1` đọc nửa chữ ký, `2` đọc nội dung, P2 `00`. Cần phiên thu phí có đúng `terminalId` của giao dịch mới nhất. | 128 byte mỗi nửa chữ ký hoặc nội dung 30 byte |
-| `61` | `GET_CHALLENGE` | `01 00` cho terminal. | Nonce terminal 16 byte |
-| `62` | `AUTH_TERMINAL` | `00 00`, `role[1] \| terminalId[4] \| mac[32]`. `role` là `1` cho cổng hoặc `2` cho thu phí. | `9000` khi xác thực thành công |
+| `71` | `GET_CHALLENGE` | `01 00` cho terminal. | Nonce terminal 16 byte |
+| `72` | `AUTH_TERMINAL` | `00 00`, `role[1] \| terminalId[4] \| mac[32]`. `role` là `1` cho cổng hoặc `2` cho thu phí. | `9000` khi xác thực thành công |
 | `70` | `PERSONALIZE` | P1 `03`, P2 `0` rồi `1`, 128 byte mỗi nửa modulus issuer RSA-2048. Hoặc P1 `04`, P2 `00`, `expiresUnix[4] \| startMinute[2] \| endMinute[2]`. | `9000` |
 
 Nạp khóa issuer ở bước 03 và cấu hình ra/vào ở bước 04 trước khi kích hoạt thẻ. Đọc GET_STATUS để xác nhận trạng thái nếu bước kích hoạt mất phản hồi.

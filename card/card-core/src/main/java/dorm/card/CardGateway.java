@@ -4,12 +4,15 @@ import static dorm.card.Protocol.*;
 
 import java.io.ByteArrayOutputStream;
 import java.nio.ByteBuffer;
+import java.security.GeneralSecurityException;
 import java.security.interfaces.RSAPublicKey;
 import java.util.Arrays;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
+import javax.crypto.Cipher;
+import javax.crypto.spec.SecretKeySpec;
 import javax.smartcardio.CardException;
 import javax.smartcardio.CommandAPDU;
 import javax.smartcardio.ResponseAPDU;
@@ -187,11 +190,24 @@ public final class CardGateway {
             }
         }
 
-        /** Xac thuc quan tri: lay thu thach (lenh 61, P1 = 0) roi gui khoa quan tri cua the (lenh 63). */
+        /** Xac thuc quan tri: lay thu thach (lenh 71, P1 = 0) roi gui AES-ECB(adminKey, challenge || cardId) (lenh 73). */
         public void authenticateAdmin(byte[] adminKey) throws CardException {
             length(adminKey, ADMIN_KEY_LENGTH, "Admin key");
-            command(GET_CHALLENGE, 0, 0, EMPTY, 8);
-            command(AUTH_ADMIN, 0, 0, adminKey, 0);
+            byte[] cardId = status().cardId();
+            byte[] challenge = command(GET_CHALLENGE, 0, 0, EMPTY, 8);
+            byte[] block = ByteBuffer.allocate(16).put(challenge).put(cardId).array();
+            byte[] response = null;
+            try {
+                Cipher aes = Cipher.getInstance("AES/ECB/NoPadding");
+                aes.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(adminKey, "AES"));
+                response = aes.doFinal(block);
+                command(AUTH_ADMIN, 0, 0, response, 0);
+            } catch (GeneralSecurityException e) {
+                throw new CardException("Could not compute admin challenge response", e);
+            } finally {
+                Arrays.fill(block, (byte) 0);
+                if (response != null) Arrays.fill(response, (byte) 0);
+            }
         }
 
         /** Ghi mot truong ho so (ma 1..7). Truong 1, 3, 5, 6, 7 can xac thuc quan tri; truong 2, 4 can PIN. */

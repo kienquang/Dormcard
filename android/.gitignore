@@ -1,0 +1,17 @@
+﻿.gradle/
+.idea/
+.kotlin/
+build/
+app/build/
+local.properties
+*.iml
+*.apk
+*.aab
+.cxx/
+captures/
+.externalNativeBuild/
+.navigation/
+
+# Override root .gitignore "data/" rule so Kotlin data package is tracked
+!app/src/main/java/com/dormcard/android/data/
+!app/src/test/java/com/dormcard/android/data/

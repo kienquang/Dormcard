@@ -1,5 +1,5 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
@@ -8,7 +8,8 @@ import { errorMessage } from '../../core/error-messages';
 import { Card, SimulatorOutcome, Student } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { PageHeader } from '../../layout/page-header';
-import { toChipPhoto } from '../../shared/card/photo';
+import { writeChipPhoto } from '../../shared/card/chip-photo';
+import { toCardPhoto } from '../../shared/card/photo';
 
 const TERMINATED = 3;
 const PIN_LENGTH = 6;
@@ -21,7 +22,7 @@ const STEP_LABELS = ['Chọn sinh viên', 'Đặt mã PIN', 'Hoàn tất'];
   template: `
     <div class="page">
       <app-page-header title="Cấp thẻ">
-        <a class="button-link" routerLink="/admin/cards">Quay lại danh sách thẻ</a>
+        <a class="button-link" routerLink="/admin/students">Quay lại danh sách sinh viên</a>
       </app-page-header>
       <main class="view">
         <ol class="steps" aria-label="Các bước cấp thẻ">
@@ -38,7 +39,7 @@ const STEP_LABELS = ['Chọn sinh viên', 'Đặt mã PIN', 'Hoàn tất'];
               } @else {
                 <label class="field">
                   <span class="field-label">Sinh viên</span>
-                  <select name="student" [(ngModel)]="studentId">
+                  <select name="student" [ngModel]="studentId" (ngModelChange)="selectStudent($event)">
                     <option [ngValue]="null">-- Chọn sinh viên --</option>
                     @for (student of freeStudents(); track student.id) {
                       <option [ngValue]="student.id">{{ student.studentCode }} - {{ student.fullName }}</option>
@@ -46,8 +47,24 @@ const STEP_LABELS = ['Chọn sinh viên', 'Đặt mã PIN', 'Hoàn tất'];
                   </select>
                 </label>
               }
+              @if (studentId !== null) {
+                @if (photoUrl(); as url) {
+                  <figure class="chip-photo"><img [src]="url" alt="Ảnh sẽ ghi lên thẻ" /></figure>
+                } @else if (photoMissing()) {
+                  <p class="hint">
+                    Sinh viên chưa có ảnh. Chọn ảnh để ghi lên thẻ ngay khi cấp, hoặc bỏ qua và bổ sung sau ở hồ sơ sinh
+                    viên (nút In thẻ).
+                  </p>
+                }
+                <div class="toolbar">
+                  <label class="button-link">
+                    {{ photoUrl() ? 'Đổi ảnh' : 'Chọn ảnh' }}
+                    <input type="file" accept="image/*" class="visually-hidden" (change)="uploadPhoto($event)" />
+                  </label>
+                </div>
+              }
               <div class="toolbar">
-                <button type="button" class="primary" [disabled]="studentId === null" (click)="step.set(1)">
+                <button type="button" class="primary" [disabled]="studentId === null || busy()" (click)="step.set(1)">
                   Tiếp tục
                 </button>
               </div>
@@ -107,8 +124,14 @@ export class CardIssuePage implements OnInit {
   protected readonly photoNote = signal('');
   protected readonly freeStudents = signal<Student[]>([]);
   protected readonly issued = signal<{ cardId: string; studentCode: string; fullName: string } | null>(null);
+  protected readonly photoUrl = signal<string | null>(null);
+  protected readonly photoMissing = signal(false);
   protected studentId: number | null = null;
   protected pin = '';
+
+  constructor() {
+    inject(DestroyRef).onDestroy(() => this.showPhoto(null));
+  }
 
   ngOnInit(): void {
     void this.loadStudents();
@@ -118,8 +141,65 @@ export class CardIssuePage implements OnInit {
     return new RegExp(`^[0-9]{${PIN_LENGTH}}$`).test(this.pin);
   }
 
+  protected selectStudent(studentId: number | null): void {
+    this.studentId = studentId;
+    void this.loadPhoto();
+  }
+
+  /** Ảnh lưu vào hồ sơ sinh viên; bước cấp thẻ lấy từ đó ghi xuống chip. */
+  protected async uploadPhoto(event: Event): Promise<void> {
+    const field = event.target as HTMLInputElement;
+    const file = field.files?.[0];
+    field.value = '';
+    const studentId = this.studentId;
+    if (!file || studentId === null) {
+      return;
+    }
+    this.busy.set(true);
+    try {
+      await this.api.savePhoto(studentId, await toCardPhoto(file));
+      await this.loadPhoto();
+    } catch (error) {
+      this.toast.error(error instanceof HttpErrorResponse ? errorMessage(error) : 'Không đọc được tệp ảnh này');
+    } finally {
+      this.busy.set(false);
+    }
+  }
+
+  private async loadPhoto(): Promise<void> {
+    const studentId = this.studentId;
+    this.showPhoto(null);
+    this.photoMissing.set(false);
+    if (studentId === null) {
+      return;
+    }
+    try {
+      const photo = await this.api.photo(`/api/students/${studentId}/photo`);
+      // Đã chọn sinh viên khác trong lúc chờ thì bỏ ảnh này.
+      if (this.studentId === studentId) {
+        this.showPhoto(photo);
+      }
+    } catch (error) {
+      if (error instanceof HttpErrorResponse && error.status === 404) {
+        this.photoMissing.set(this.studentId === studentId);
+        return;
+      }
+      this.toast.error(errorMessage(error));
+    }
+  }
+
+  private showPhoto(photo: Blob | null): void {
+    const old = this.photoUrl();
+    if (old) {
+      URL.revokeObjectURL(old);
+    }
+    this.photoUrl.set(photo ? URL.createObjectURL(photo) : null);
+  }
+
   protected another(): void {
     this.studentId = null;
+    this.showPhoto(null);
+    this.photoMissing.set(false);
     this.pin = '';
     this.issued.set(null);
     this.step.set(0);
@@ -155,13 +235,15 @@ export class CardIssuePage implements OnInit {
   private async writePhoto(cardId: string): Promise<void> {
     this.photoNote.set('');
     try {
-      const photo = await toChipPhoto(await this.api.photo(`/api/students/${this.studentId}/photo`));
-      const written = (await this.api.post(`/api/reader/cards/${cardId}/photo`, photo)) as SimulatorOutcome;
-      this.photoNote.set(written.ok ? 'Đã ghi ảnh sinh viên lên thẻ.' : `Chưa ghi được ảnh: ${written.message}`);
+      const photo = await this.api.photo(`/api/students/${this.studentId}/photo`);
+      const written = await writeChipPhoto(this.api, cardId, photo);
+      this.photoNote.set(written.ok ? 'Đã ghi ảnh sinh viên lên thẻ.' : `Chưa ghi được ảnh: ${written.message}. Ảnh sẽ được ghi ở lần quẹt thẻ.`);
     } catch (error) {
       const missing = error instanceof HttpErrorResponse && error.status === 404;
       this.photoNote.set(
-        missing ? 'Sinh viên chưa có ảnh nên thẻ chưa có ảnh.' : 'Chưa ghi được ảnh, ghi lại ở trang chi tiết thẻ.',
+        missing
+          ? 'Sinh viên chưa có ảnh. Bổ sung ở hồ sơ sinh viên (nút In thẻ), ảnh sẽ được ghi xuống thẻ.'
+          : 'Chưa ghi được ảnh. Ảnh sẽ được ghi ở lần quẹt thẻ.',
       );
     }
   }

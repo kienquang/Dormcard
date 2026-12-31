@@ -1,6 +1,7 @@
 package vn.kma.ktx.billing;
 
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.OptionalLong;
 import org.slf4j.Logger;
@@ -73,53 +74,96 @@ public class BillingService {
     /** Chay lai cung ky khong tao trung: khoan da co duoc bo qua. */
     @Transactional
     public Generated generate(String actor, String period) {
+        BillingPlan plan = plan(period);
+        for (BillingPlan.Issue issue : plan.issues()) {
+            if (BillingPlan.NO_TARIFF.equals(issue.reason())) {
+                throw rejected("TARIFF_MISSING", "Chưa có đơn giá " + issue.kind() + " cho kỳ này");
+            }
+            if (BillingPlan.AMOUNT_TOO_LARGE.equals(issue.reason())) {
+                throw rejected("AMOUNT_TOO_LARGE", "Khoản thu vượt 50.000.000, kiểm tra lại chỉ số");
+            }
+        }
+        int skippedRooms = (int) plan.issues().stream()
+                .filter(issue -> BillingPlan.NO_PREVIOUS_READING.equals(issue.reason())
+                        || BillingPlan.NO_OCCUPANT.equals(issue.reason()))
+                .count();
+        int created = apply(actor, period, plan);
+        LOG.info("Tinh tien dien nuoc, period={}, created={}, skippedRooms={}, actor={}", period, created,
+                skippedRooms, actor);
+        return new Generated(created, skippedRooms);
+    }
+
+    /** Khoan dien nuoc se tao tu cac chi so da nhap cua ky, chua ghi gi. */
+    public BillingPlan plan(String period) {
         String previous = YearMonth.parse(period).minusMonths(1).toString();
-        int created = 0;
-        int skippedRooms = 0;
+        List<BillingPlan.Line> lines = new ArrayList<>();
+        List<BillingPlan.Issue> issues = new ArrayList<>();
+        List<String> existing = new ArrayList<>();
         for (BillingRepository.MeterReading reading : billing.readings(period)) {
             if (!KINDS.contains(reading.kind())) {
                 continue;
             }
             OptionalLong last = billing.readingAt(reading.roomId(), reading.kind(), previous);
             List<Long> occupants = billing.occupants(reading.roomId());
-            if (last.isEmpty() || occupants.isEmpty()) {
-                skippedRooms++;
-                continue;
+            String reason = null;
+            if (occupants.isEmpty()) {
+                reason = BillingPlan.NO_OCCUPANT;
+            } else if (last.isEmpty()) {
+                reason = BillingPlan.NO_PREVIOUS_READING;
+            } else if (reading.reading() <= last.getAsLong()) {
+                reason = BillingPlan.NO_USAGE;
             }
-            created += chargeRoom(reading, last.getAsLong(), occupants);
+            if (reason == null) {
+                reason = planRoom(reading, last.getAsLong(), occupants, lines, existing);
+            }
+            if (reason != null) {
+                issues.add(new BillingPlan.Issue(reading.roomCode(), reading.kind(), reason));
+            }
         }
+        return new BillingPlan(lines, issues, existing);
+    }
+
+    /** Ghi cac khoan trong ke hoach; goi ben trong giao dich cua noi goi. */
+    public int apply(String actor, String period, BillingPlan plan) {
+        for (BillingPlan.Line line : plan.lines()) {
+            billing.insertInvoice(line.studentId(), line.kind(), period, line.amount());
+            details.save(line.studentId(), line.kind(), period, line.detail());
+        }
+        int created = plan.lines().size();
         if (created > 0) {
             audit.record(actor, "GENERATE_INVOICES", "PERIOD", period, "Tạo " + created + " khoản thu điện nước");
         }
-        LOG.info("Tinh tien dien nuoc, period={}, created={}, skippedRooms={}, actor={}", period, created,
-                skippedRooms, actor);
-        return new Generated(created, skippedRooms);
+        return created;
     }
 
-    private int chargeRoom(BillingRepository.MeterReading reading, long previous, List<Long> occupants) {
-        long usage = reading.reading() - previous;
-        if (usage <= 0) {
-            return 0;
+    /** Chia tien mot cong to cho nguoi trong phong; tra ve ly do neu khong tinh duoc. */
+    private String planRoom(BillingRepository.MeterReading reading, long previous, List<Long> occupants,
+            List<BillingPlan.Line> lines, List<String> existing) {
+        OptionalLong price = billing.unitPrice(reading.kind(), reading.period());
+        if (price.isEmpty()) {
+            return BillingPlan.NO_TARIFF;
         }
-        long price = billing.unitPrice(reading.kind(), reading.period()).orElseThrow(
-                () -> rejected("TARIFF_MISSING", "Chưa có đơn giá " + reading.kind() + " cho kỳ này"));
-        long total = Math.multiplyExact(usage, price);
+        long usage = reading.reading() - previous;
+        long total = Math.multiplyExact(usage, price.getAsLong());
         long share = total / occupants.size();
         long remainder = total % occupants.size();
-        int created = 0;
+        if (share + (remainder > 0 ? 1 : 0) > MAX_AMOUNT) {
+            return BillingPlan.AMOUNT_TOO_LARGE;
+        }
+        InvoiceDetail detail = new InvoiceDetail(reading.roomCode(), previous, reading.reading(), usage,
+                price.getAsLong(), occupants.size());
         for (int i = 0; i < occupants.size(); i++) {
             long amount = share + (i < remainder ? 1 : 0);
-            if (amount > MAX_AMOUNT) {
-                throw rejected("AMOUNT_TOO_LARGE", "Khoản thu vượt 50.000.000, kiểm tra lại chỉ số");
+            if (amount == 0) {
+                continue;
             }
-            if (amount > 0 && !billing.invoiceExists(occupants.get(i), reading.kind(), reading.period())) {
-                billing.insertInvoice(occupants.get(i), reading.kind(), reading.period(), amount);
-                details.save(occupants.get(i), reading.kind(), reading.period(), new InvoiceDetail(reading.roomCode(),
-                        previous, reading.reading(), usage, price, occupants.size()));
-                created++;
+            if (billing.invoiceExists(occupants.get(i), reading.kind(), reading.period())) {
+                existing.add(reading.kind());
+            } else {
+                lines.add(new BillingPlan.Line(occupants.get(i), reading.kind(), amount, detail));
             }
         }
-        return created;
+        return null;
     }
 
     private static ApiException rejected(String code, String message) {

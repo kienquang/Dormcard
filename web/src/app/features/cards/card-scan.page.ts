@@ -9,6 +9,7 @@ import { CardScan, ReaderPresent, SimulatorOutcome } from '../../core/models';
 import { MoneyPipe } from '../../core/money.pipe';
 import { ToastService } from '../../core/toast.service';
 import { PageHeader } from '../../layout/page-header';
+import { syncChipPhoto } from '../../shared/card/chip-photo';
 
 const PIN_LENGTH = 6;
 
@@ -39,11 +40,14 @@ const WARNING_LABELS: Record<string, string> = {
       <main class="view">
         <form class="card" (ngSubmit)="scan()">
           <h2>Đưa thẻ vào đầu đọc</h2>
+          @if (reader()) {
+            <p class="hint">{{ reader() }}</p>
+          }
           @if (cards().length === 0) {
             <p class="hint">Chưa có thẻ nào trên đầu đọc. <a routerLink="/admin/cards/issue">Cấp thẻ mới</a>.</p>
           } @else {
             <label class="field">
-              <span class="field-label">Thẻ (đầu đọc giả lập: chọn thẻ đang cầm)</span>
+              <span class="field-label">Thẻ trên đầu đọc</span>
               <select name="card" [ngModel]="cardId()" (ngModelChange)="select($event)">
                 <option [ngValue]="null">-- Chọn thẻ --</option>
                 @for (card of cards(); track card.cardId) {
@@ -79,7 +83,7 @@ const WARNING_LABELS: Record<string, string> = {
               @if (photoUrl(); as url) {
                 <figure class="chip-photo"><img [src]="url" alt="Ảnh trên thẻ, so với người đứng trước mặt" /></figure>
               } @else {
-                <p class="hint">Thẻ chưa có ảnh. Ghi ảnh ở trang chi tiết thẻ.</p>
+                <p class="hint">Thẻ chưa có ảnh. Bổ sung ảnh ở hồ sơ sinh viên (nút In thẻ).</p>
               }
               <dl class="info-grid">
                 <div><dt>Mã sinh viên</dt><dd>{{ r.chip.studentCode || '—' }}</dd></div>
@@ -122,6 +126,7 @@ export class CardScanPage implements OnInit {
   protected readonly cardId = signal<string | null>(null);
   protected readonly result = signal<CardScan | null>(null);
   protected readonly failure = signal('');
+  protected readonly reader = signal('');
   protected readonly photoUrl = signal<string | null>(null);
   protected readonly busy = signal(false);
   protected pin = '';
@@ -138,6 +143,7 @@ export class CardScanPage implements OnInit {
     try {
       const present = await this.api.get<ReaderPresent>('/api/reader');
       this.cards.set(present.cardIds.map((cardId) => ({ cardId })));
+      this.reader.set(present.reader);
     } catch (error) {
       const off = error instanceof HttpErrorResponse && error.status === 404;
       this.toast.error(off ? 'Chế độ giả lập đang tắt nên chưa có đầu đọc' : errorMessage(error));
@@ -174,7 +180,7 @@ export class CardScanPage implements OnInit {
         return;
       }
       this.result.set(response.scan);
-      await this.loadPhoto(id);
+      await this.loadPhoto(response.scan);
     } catch (error) {
       this.toast.error(errorMessage(error));
     } finally {
@@ -207,7 +213,8 @@ export class CardScanPage implements OnInit {
   private async act(path: string, body: unknown): Promise<void> {
     this.busy.set(true);
     try {
-      const outcome = (await this.api.post(`/api/reader/cards/${this.cardId()}/${path}`, body)) as SimulatorOutcome;
+      const id = this.cardId() ?? '';
+      const outcome = (await this.api.post(`/api/reader/cards/${id}/${path}`, body)) as SimulatorOutcome;
       if (!outcome.ok) {
         this.toast.error(outcome.code ? `${outcome.message} (${outcome.code})` : outcome.message);
         return;
@@ -221,11 +228,22 @@ export class CardScanPage implements OnInit {
     }
   }
 
-  private async loadPhoto(cardId: string): Promise<void> {
+  /** Hiện ảnh trên chip; thẻ hợp lệ mà giữ ảnh cũ hoặc chưa có ảnh thì ghi ảnh hồ sơ mới nhất. */
+  private async loadPhoto(scan: CardScan): Promise<void> {
+    const onCard = await this.api.photo(`/api/reader/cards/${scan.cardId}/photo`).catch(() => null);
+    this.showPhoto(onCard);
+    if (!scan.allowed) {
+      return;
+    }
     try {
-      this.showPhoto(await this.api.photo(`/api/reader/cards/${cardId}/photo`));
+      const written = await syncChipPhoto(this.api, scan.cardId, scan.studentId, onCard);
+      // Đã chuyển sang thẻ khác trong lúc ghi thì không hiện ảnh của thẻ trước.
+      if (written && this.cardId() === scan.cardId) {
+        this.showPhoto(written);
+        this.toast.show('Đã ghi ảnh mới nhất của sinh viên xuống thẻ');
+      }
     } catch {
-      this.showPhoto(null);
+      this.toast.error('Chưa ghi được ảnh mới xuống thẻ, sẽ thử lại ở lần quẹt sau');
     }
   }
 

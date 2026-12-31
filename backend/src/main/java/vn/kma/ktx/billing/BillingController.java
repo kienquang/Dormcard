@@ -76,7 +76,7 @@ class BillingController {
     }
 
     @GetMapping("/invoices")
-    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CASHIER')")
     List<InvoiceView> invoices(@RequestParam(required = false) @Pattern(regexp = PERIOD) String period,
             @RequestParam(defaultValue = "false") boolean unpaidOnly,
             @RequestParam(required = false) Long studentId) {

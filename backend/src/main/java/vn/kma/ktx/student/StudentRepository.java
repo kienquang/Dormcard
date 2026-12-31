@@ -1,11 +1,15 @@
 package vn.kma.ktx.student;
 
+import java.time.LocalDate;
 import java.util.Optional;
 import java.util.OptionalInt;
 
 public interface StudentRepository {
     /** Tim theo ma SV, ho ten hoac lop (query rong = tat ca), xep theo ma SV. */
     StudentPage search(String query, int page, int size);
+
+    /** Nhu search nhung chi lay sinh vien chua co phong va hop dong con han tu ngay notBefore tro di. */
+    StudentPage searchUnhoused(String query, LocalDate notBefore, int page, int size);
 
     Optional<Student> findById(long id);
 

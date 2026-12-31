@@ -1,4 +1,4 @@
-import { FilterDef, applyFilters, lastDaysRange, optionsOf } from './filters';
+import { FilterDef, SelectFilter, applyFilters, lastDaysRange, optionsOf } from './filters';
 
 const rows = [
   { kind: 'A', at: new Date(2026, 10, 30, 23, 25).getTime() },
@@ -34,5 +34,21 @@ describe('table filters', () => {
 
   it('should_build_a_range_ending_today', () => {
     expect(lastDaysRange(7, new Date(2026, 11, 1))).toEqual({ from: '2026-11-25', to: '2026-12-01' });
+  });
+
+  it('should_list_every_label_in_declared_order_when_listAll_is_set', () => {
+    const filter: SelectFilter = {
+      kind: 'select',
+      key: 'kind',
+      label: 'Loại',
+      value: (row) => row['kind'] as string,
+      labels: { B: 'Bê', A: 'A' },
+      listAll: true,
+    };
+
+    expect(optionsOf(filter, [])).toEqual([
+      { value: 'B', label: 'Bê' },
+      { value: 'A', label: 'A' },
+    ]);
   });
 });

@@ -14,7 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/security-alerts")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 class AlertController {
 
     record ResolveRequest(@NotBlank @Size(max = 200) String note, Boolean clearReconciliation) {

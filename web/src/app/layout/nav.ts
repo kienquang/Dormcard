@@ -1,3 +1,5 @@
+import { Role } from '../core/models';
+
 /** Mục trong menu bên trái. icon là dữ liệu đường vẽ (thuộc tính d) của biểu tượng SVG 24x24. */
 export interface NavItem {
   label: string;
@@ -59,8 +61,8 @@ export const ADMIN_NAV: NavEntry[] = [
     label: 'Thẻ và thiết bị',
     icon: ICON_CARD,
     children: [
+      { label: 'Kho thẻ', link: '/admin/card-stock', icon: ICON_CARD },
       { label: 'Quẹt thẻ', link: '/admin/card-scan', icon: ICON_DOOR },
-      { label: 'Thẻ', link: '/admin/cards', icon: ICON_CARD },
       { label: 'Thiết bị đầu cuối', link: '/admin/terminals', icon: ICON_TERMINAL },
       { label: 'Blacklist', link: '/admin/blacklist', icon: ICON_BLOCK },
     ],
@@ -69,11 +71,12 @@ export const ADMIN_NAV: NavEntry[] = [
     label: 'Tài chính',
     icon: ICON_WALLET,
     children: [
+      { label: 'Thu tiền theo tháng', link: '/admin/billing', icon: ICON_INVOICE },
+      { label: 'Khoản thu', link: '/admin/invoices', icon: ICON_INVOICE },
       { label: 'Giao dịch', link: '/admin/transactions', icon: ICON_WALLET },
       { label: 'Công tơ', link: '/admin/meter-readings', icon: ICON_METER },
       { label: 'Đơn giá', link: '/admin/tariffs', icon: ICON_INVOICE },
       { label: 'Giá phòng', link: '/admin/room-fees', icon: ICON_ROOM },
-      { label: 'Khoản thu', link: '/admin/invoices', icon: ICON_INVOICE },
       { label: 'Báo cáo tháng', link: '/admin/monthly-report', icon: ICON_LOG },
     ],
   },
@@ -100,6 +103,49 @@ export const ADMIN_NAV: NavEntry[] = [
   },
 ];
 
-export const TERMINAL_NAV: NavEntry[] = [{ label: 'Thiết bị đầu cuối', link: '/terminal', icon: ICON_TERMINAL }];
+/** Quản lý KTX: việc nội trú và an ninh, chỉ xem phần tài chính. */
+export const MANAGER_NAV: NavEntry[] = [
+  { label: 'Tổng quan', link: '/admin/dashboard', icon: ICON_DASHBOARD },
+  {
+    label: 'Quản lý nội trú',
+    icon: ICON_BUILDING,
+    children: [
+      { label: 'Sinh viên', link: '/admin/students', icon: ICON_STUDENTS },
+      { label: 'Yêu cầu của sinh viên', link: '/admin/requests', icon: ICON_LOG },
+      { label: 'Tòa nhà', link: '/admin/buildings', icon: ICON_BUILDING },
+      { label: 'Phòng', link: '/admin/rooms', icon: ICON_ROOM },
+    ],
+  },
+  {
+    label: 'An ninh',
+    icon: ICON_SHIELD,
+    children: [
+      { label: 'Ra vào', link: '/admin/access-logs', icon: ICON_DOOR },
+      { label: 'Cảnh báo', link: '/admin/alerts', icon: ICON_ALERT },
+    ],
+  },
+  {
+    label: 'Tra cứu tài chính',
+    icon: ICON_WALLET,
+    children: [
+      { label: 'Khoản thu', link: '/admin/invoices', icon: ICON_INVOICE },
+      { label: 'Giao dịch', link: '/admin/transactions', icon: ICON_WALLET },
+    ],
+  },
+];
+
+/** Thu phí: thu tiền, xem giao dịch và nhập chỉ số công tơ. */
+export const CASHIER_NAV: NavEntry[] = [
+  { label: 'Khoản thu', link: '/admin/invoices', icon: ICON_INVOICE },
+  { label: 'Giao dịch', link: '/admin/transactions', icon: ICON_WALLET },
+  { label: 'Công tơ', link: '/admin/meter-readings', icon: ICON_METER },
+];
+
+/** Khu vực làm việc của nhân viên: cùng một cây route, menu và tên khu vực đổi theo vai trò. */
+export const STAFF_AREA: Partial<Record<Role, { brand: string; nav: NavEntry[] }>> = {
+  ADMIN: { brand: 'Quản lý ký túc xá', nav: ADMIN_NAV },
+  MANAGER: { brand: 'Quản lý KTX', nav: MANAGER_NAV },
+  CASHIER: { brand: 'Thu phí ký túc xá', nav: CASHIER_NAV },
+};
 
 export const STUDENT_NAV: NavEntry[] = [{ label: 'Hồ sơ của tôi', link: '/student', icon: ICON_STUDENTS }];

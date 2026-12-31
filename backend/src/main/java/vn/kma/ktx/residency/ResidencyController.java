@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/students/{studentId}/residency")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 class ResidencyController {
 
     record Request(@NotNull ResidencyRepository.Type type, Long roomId, LocalDate contractEnd,

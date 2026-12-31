@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 class DormitoryController {
     private final DormitoryService dormitory;
 
@@ -44,6 +44,7 @@ class DormitoryController {
     }
 
     @GetMapping("/rooms")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CASHIER')")
     List<Room> rooms(@RequestParam(required = false) Long buildingId) {
         return dormitory.rooms(buildingId);
     }

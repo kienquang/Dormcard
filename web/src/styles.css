@@ -433,10 +433,10 @@ a.link-card:hover { border-color: var(--primary); }
 /* ---------- Bảng AG Grid ---------- */
 .row-clickable { cursor: pointer; }
 .row-overdue { color: var(--danger); }
-.status-cell { font-weight: 600; }
-.status-cell.ok { color: var(--ok-text); }
-.status-cell.warn { color: var(--warn-text); }
-.status-cell.off { color: var(--muted); }
+.status-pill { display: inline-block; padding: 2px 12px; border-radius: 999px; font-weight: 600; font-size: 13px; line-height: 20px; }
+.status-pill.ok { background: var(--ok-bg); color: var(--ok-text); }
+.status-pill.warn { background: var(--warn-bg); color: var(--warn-text); }
+.status-pill.off { background: var(--hover-bg); color: var(--muted); }
 .money-in { color: var(--ok-text); }
 .money-out { color: var(--danger); }
 .actions-cell { display: flex; align-items: center; gap: 6px; }
@@ -541,14 +541,18 @@ app-grid.fill-grid ag-grid-angular { flex: 1; width: 100%; min-height: 160px; }
 }
 .id-card-head { display: flex; justify-content: space-between; align-items: center; padding: 2.2mm 3.5mm; background: #b30f2a; color: #fff; font-weight: 700; font-size: 3.1mm; }
 .id-card-demo { font-size: 2.4mm; border: 0.3mm solid #fff; border-radius: 1mm; padding: 0 1.2mm; }
-.id-card-body { display: flex; gap: 3mm; padding: 3mm 3.5mm; }
-.id-card-photo { width: 22.5mm; height: 30mm; object-fit: cover; border: 0.3mm solid #e8c9ce; border-radius: 1mm; flex: none; }
+.id-card-body { display: flex; gap: 3mm; padding: 3.5mm 3.5mm 0; align-items: flex-start; }
+.id-card-info { flex: 1; min-width: 0; }
+.id-card-photo { width: 24mm; height: 32mm; object-fit: cover; border: 0.3mm solid #e8c9ce; border-radius: 1mm; flex: none; }
 .id-card-photo.empty { display: flex; align-items: center; justify-content: center; background: #fdeef0; color: #b30f2a; font-size: 7mm; font-weight: 700; }
-.id-card dl { margin: 0; flex: 1; min-width: 0; }
+.id-card dl { margin: 0; }
 .id-card dl > div { display: flex; gap: 1.5mm; }
 .id-card dt { width: 14mm; color: #8c5b63; flex: none; }
 .id-card dd { margin: 0; font-weight: 600; }
 .id-card dl > div.id-card-name { font-size: 3.6mm; font-weight: 700; margin-bottom: 1mm; color: #b30f2a; }
+.id-card-chip { display: block; width: 11mm; height: 8.4mm; margin-bottom: 2.5mm; }
+.chip-plate { fill: #d9b45a; stroke: #8a6a1f; }
+.chip-lines { fill: none; stroke: #8a6a1f; stroke-width: 1.2; }
 .id-card-stripe { height: 9mm; margin-top: 4mm; background: #1f2733; }
 .id-card-number { margin: 2.5mm 3.5mm 1mm; font: 600 3.6mm ui-monospace, Consolas, monospace; letter-spacing: 0.3mm; }
 .id-card ul { margin: 0; padding-left: 7mm; font-size: 2.4mm; }
@@ -573,8 +577,25 @@ app-student-overview { display: flex; flex-direction: column; gap: 16px; }
 .info-list { margin: 0; }
 .info-list > div { display: flex; justify-content: space-between; gap: 12px; padding: 7px 0; border-bottom: 1px solid var(--border); }
 .info-list > div:last-child { border-bottom: 0; }
-.info-list dt { color: var(--muted); }
-.info-list dd { margin: 0; font-weight: 500; text-align: right; overflow-wrap: anywhere; }
+.info-list dt { color: var(--muted); font-weight: 400; }
+/* Giá trị in đậm, nhãn nhạt: Họ tên nhạt, "Phạm Văn A" đậm. */
+.info-list dd { margin: 0; font-weight: 600; text-align: right; overflow-wrap: anywhere; }
+.profile-layout { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: 16px; align-items: start; }
+.profile-nav { gap: 4px; padding: 12px; position: sticky; top: 16px; }
+.profile-nav h2 { margin: 0 0 6px; padding: 4px 8px; border: 0; font-size: 15px; font-weight: 600; }
+.profile-nav button { text-align: left; border: 0; background: transparent; padding: 9px 12px; border-radius: 6px; color: var(--text); cursor: pointer; font-weight: 400; }
+.profile-nav button:hover { background: var(--hover-bg); }
+.profile-nav button.active { background: var(--selected-bg); color: var(--primary); font-weight: 600; }
+.panel-head { display: flex; flex-direction: column; gap: 2px; margin: -16px -24px 0; padding: 14px 24px; border-bottom: 1px solid var(--border); }
+.panel-head h2 { margin: 0; padding: 0; border: 0; font-size: 16px; font-weight: 600; }
+.panel-head p { margin: 0; }
+/* Nút có menu sổ xuống trên thanh thao tác. */
+.menu-button { position: relative; display: inline-block; }
+.menu-button > button { display: inline-flex; align-items: center; gap: 6px; }
+.menu-button .icon { width: 14px; height: 14px; }
+.menu-list { position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; min-width: 220px; margin: 0; padding: 4px; list-style: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--card-radius); box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16); }
+.menu-list button { display: block; width: 100%; text-align: left; border: 0; background: transparent; padding: 8px 12px; border-radius: 4px; color: var(--text); cursor: pointer; }
+.menu-list button:hover { background: var(--hover-bg); }
 .mono { font-family: ui-monospace, Consolas, monospace; }
 .card > .section-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: -16px -24px 0; padding: 14px 24px; border-bottom: 1px solid var(--border); }
 .section-head h2 { font-weight: 500; }
@@ -595,6 +616,8 @@ app-student-overview { display: flex; flex-direction: column; gap: 16px; }
 .modal-body { max-height: calc(100vh - 220px); overflow: auto; }
 @media (max-width: 900px) {
   .overview { grid-template-columns: minmax(0, 1fr); }
+  .profile-layout { grid-template-columns: minmax(0, 1fr); }
+  .profile-nav { position: static; flex-direction: row; flex-wrap: wrap; }
   .line { grid-template-columns: 90px minmax(0, 1fr); }
   .line .value { grid-column: 2; justify-self: start; }
 }
@@ -682,6 +705,28 @@ a.nav-item[aria-current="page"] { color: var(--primary); box-shadow: inset 3px 0
 .tabs { display: flex; flex-wrap: wrap; gap: 4px; border-bottom: 1px solid var(--border); }
 .tabs button { border: 0; border-bottom: 2px solid transparent; border-radius: 0; background: none; padding: 8px 16px; }
 .tabs button.active { border-bottom-color: var(--primary); color: var(--primary); font-weight: 600; }
+.bulk-list { margin: 0 0 12px; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }
+.bulk-list li { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 8px; }
+.bulk-list li.current { background: var(--hover-bg); font-weight: 600; }
+.bulk-name { min-width: 220px; }
+/* Hộp thoại nhập Excel */
+.import-intro { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.import-intro h3 { margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+.import-notes { margin: 0; padding-left: 18px; display: flex; flex-direction: column; gap: 4px; color: var(--muted); }
+.drop-zone { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 32px 16px; border: 2px dashed var(--border); border-radius: var(--card-radius); background: var(--hover-bg); cursor: pointer; text-align: center; transition: border-color 0.15s, background 0.15s; }
+.drop-zone:hover, .drop-zone.dragging { border-color: var(--primary); background: var(--selected-bg); }
+.drop-zone.busy { opacity: 0.6; cursor: progress; }
+.drop-zone:focus-within { outline: 2px solid var(--primary); outline-offset: 2px; }
+.drop-icon { width: 36px; height: 36px; fill: none; stroke: var(--primary); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.import-summary { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+.import-progress { width: 100%; height: 10px; accent-color: var(--primary); }
+.import-table-wrap { max-height: 340px; overflow: auto; border: 1px solid var(--border); border-radius: var(--card-radius); }
+.import-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.import-table th { position: sticky; top: 0; background: var(--surface); text-align: left; font-weight: 600; padding: 8px 12px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+.import-table td { padding: 8px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+.import-table tr:last-child td { border-bottom: 0; }
+.import-table tr.row-bad { background: var(--warn-bg); }
+.import-table .muted { color: var(--muted); }
 .steps { display: flex; flex-wrap: wrap; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .steps li { padding: 4px 12px; border-radius: 12px; background: var(--off-bg); color: var(--off-text); }
 .steps li.current { background: var(--primary); color: var(--primary-text); font-weight: 600; }

@@ -10,8 +10,8 @@ export const REFRESH_TOKEN_KEY = 'ktx.refreshToken';
 const HOME_BY_ROLE: Record<Role, string> = {
   ADMIN: '/admin/dashboard',
   STUDENT: '/student',
-  GUARD: '/terminal',
-  CASHIER: '/terminal',
+  MANAGER: '/admin/dashboard',
+  CASHIER: '/admin/invoices',
 };
 
 /**

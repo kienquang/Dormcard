@@ -1,6 +1,6 @@
 // Kiểu dữ liệu theo docs/contracts/openapi.yaml.
 
-export type Role = 'ADMIN' | 'STUDENT' | 'GUARD' | 'CASHIER';
+export type Role = 'ADMIN' | 'STUDENT' | 'MANAGER' | 'CASHIER';
 
 export interface User {
   id: number;
@@ -89,6 +89,8 @@ export interface SimulatorState {
 /** Thẻ đang có trên đầu đọc (thẻ giả lập hoặc thẻ thật) và trạng thái PIN. */
 export interface ReaderPresent {
   cardIds: string[];
+  /** Tên đầu đọc đang dùng. */
+  reader: string;
 }
 
 /** Kết quả quẹt thẻ: chip là dữ liệu đọc từ thẻ, denials và warnings là mã lý do. */

@@ -72,15 +72,15 @@ class UserAdminServiceTest {
 
     @Test
     void should_reject_duplicate_or_malformed_username() {
-        assertEquals("USERNAME_TAKEN", code(() -> service.create("admin", "ADMIN", Role.GUARD, null)));
-        assertEquals("INVALID_USERNAME", code(() -> service.create("admin", "a b", Role.GUARD, null)));
+        assertEquals("USERNAME_TAKEN", code(() -> service.create("admin", "ADMIN", Role.MANAGER, null)));
+        assertEquals("INVALID_USERNAME", code(() -> service.create("admin", "a b", Role.MANAGER, null)));
     }
 
     @Test
     void should_forbid_actor_who_is_no_longer_an_active_admin() {
         users.disable(adminId);
 
-        assertEquals("FORBIDDEN", code(() -> service.create("admin", "gate", Role.GUARD, null)));
+        assertEquals("FORBIDDEN", code(() -> service.create("admin", "gate", Role.MANAGER, null)));
     }
 
     @Test
@@ -90,7 +90,7 @@ class UserAdminServiceTest {
 
     @Test
     void should_lock_account_and_revoke_its_sessions() {
-        long id = users.insert("gate", "x", Role.GUARD, null, false);
+        long id = users.insert("gate", "x", Role.MANAGER, null, false);
         tokens.save(id, new byte[] {1}, Instant.now().plusSeconds(60));
 
         UserAdminService.Result result = service.update("admin", id, true, false, null);
@@ -101,7 +101,7 @@ class UserAdminServiceTest {
 
     @Test
     void should_change_role_between_staff_roles_only() {
-        long gate = users.insert("gate", "x", Role.GUARD, null, false);
+        long gate = users.insert("gate", "x", Role.MANAGER, null, false);
         long student = users.insert("sv1", "x", Role.STUDENT, studentId, false);
 
         assertEquals(Role.ADMIN, service.update("admin", gate, null, false, Role.ADMIN).user().role());
@@ -111,7 +111,7 @@ class UserAdminServiceTest {
 
     @Test
     void should_issue_new_temporary_password_on_reset() {
-        long id = users.insert("gate", "x", Role.GUARD, null, false);
+        long id = users.insert("gate", "x", Role.MANAGER, null, false);
 
         UserAdminService.Result result = service.update("admin", id, null, true, null);
 
@@ -121,9 +121,9 @@ class UserAdminServiceTest {
 
     @Test
     void should_not_audit_when_nothing_changes() {
-        long id = users.insert("gate", "x", Role.GUARD, null, false);
+        long id = users.insert("gate", "x", Role.MANAGER, null, false);
 
-        service.update("admin", id, false, false, Role.GUARD);
+        service.update("admin", id, false, false, Role.MANAGER);
 
         assertTrue(audit.entries.isEmpty());
     }

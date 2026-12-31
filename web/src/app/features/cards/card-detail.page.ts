@@ -1,17 +1,16 @@
 import { HttpErrorResponse } from '@angular/common/http';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AdminApi } from '../../core/admin.api';
 import { errorMessage } from '../../core/error-messages';
 import { CARD_STATE_LABELS } from '../../core/labels';
-import { Card, CardProfile, Page, SimulatorOutcome, SimulatorState } from '../../core/models';
+import { Card, Page, SimulatorOutcome, SimulatorState } from '../../core/models';
 import { MoneyPipe } from '../../core/money.pipe';
 import { ORDER_STATUS_LABELS, TopupOrder } from '../../core/self-service';
 import { ToastService } from '../../core/toast.service';
 import { PageHeader } from '../../layout/page-header';
-import { toChipPhoto } from '../../shared/card/photo';
 import { AppGrid } from '../../shared/grid/app-grid';
 import { Row } from '../../shared/grid/grid-columns';
 import { TRANSACTION_COLUMNS } from '../list/columns';
@@ -23,10 +22,10 @@ const MAX_TRANSACTIONS = 100;
 const DEFAULT_TOPUP = 100_000;
 const PIN_LENGTH = 6;
 
-type Tab = 'overview' | 'transactions' | 'security' | 'profile';
+type Tab = 'overview' | 'transactions' | 'security';
 
 /**
- * Trung tâm của một thẻ: tình trạng, nạp tiền, giao dịch, PIN và hồ sơ lưu trên thẻ đều ở một chỗ.
+ * Trung tâm của một thẻ: tình trạng, nạp tiền, giao dịch và PIN đều ở một chỗ.
  * Thao tác với chip đi qua API đầu đọc (/api/reader), nên khi đổi sang đầu đọc thật màn hình không phải sửa.
  */
 @Component({
@@ -35,7 +34,7 @@ type Tab = 'overview' | 'transactions' | 'security' | 'profile';
   template: `
     <div class="page">
       <app-page-header title="Chi tiết thẻ">
-        <a class="button-link" routerLink="/admin/cards">Quay lại danh sách thẻ</a>
+        <a class="button-link" routerLink="/admin/students">Quay lại danh sách sinh viên</a>
         <button type="button" (click)="load()">Tải lại</button>
       </app-page-header>
       <main class="view">
@@ -69,9 +68,7 @@ type Tab = 'overview' | 'transactions' | 'security' | 'profile';
               <div class="card" [hidden]="c.state === terminated">
                 <h2>Nạp tiền</h2>
                 @if (!onReader()) {
-                  <p class="hint">
-                    Thẻ chưa có trên đầu đọc nên chưa nạp được. Hãy hủy thẻ này rồi cấp thẻ mới cho sinh viên.
-                  </p>
+                  <p class="hint">Thẻ chưa có trên đầu đọc nên chưa nạp được. {{ absentHint }}</p>
                 } @else if (c.state !== active) {
                   <p class="hint">Thẻ phải đang hoạt động mới nạp được tiền.</p>
                 } @else {
@@ -149,7 +146,7 @@ type Tab = 'overview' | 'transactions' | 'security' | 'profile';
               <div class="card">
                 <h2>PIN</h2>
                 @if (!onReader()) {
-                  <p class="hint">Thẻ chưa có trên đầu đọc nên chưa xem được tình trạng PIN.</p>
+                  <p class="hint">Thẻ chưa có trên đầu đọc nên chưa xem được tình trạng PIN. {{ absentHint }}</p>
                 } @else {
                   <p class="hint">{{ pinText() }}. Thẻ khóa PIN sau 3 lần nhập sai và chỉ mở được bằng PUK.</p>
                   <label class="field">
@@ -167,59 +164,11 @@ type Tab = 'overview' | 'transactions' | 'security' | 'profile';
                 }
               </div>
             }
-            @case ('profile') {
-              <div class="card">
-                <h2>Hồ sơ lưu trên thẻ</h2>
-                @if (!onReader()) {
-                  <p class="hint">Thẻ chưa có trên đầu đọc nên chưa đọc hoặc ghi được hồ sơ.</p>
-                } @else {
-                  <div class="toolbar">
-                    <button type="button" class="primary" [disabled]="busy()" (click)="readProfile()">
-                      Đọc hồ sơ từ thẻ
-                    </button>
-                    <button type="button" [disabled]="busy()" (click)="writeProfile()">
-                      Ghi lại hồ sơ sinh viên lên thẻ
-                    </button>
-                  </div>
-                  @if (profile(); as p) {
-                    <dl class="info-grid">
-                      <div><dt>Mã sinh viên</dt><dd>{{ p.studentCode || '—' }}</dd></div>
-                      <div><dt>Họ và tên</dt><dd>{{ p.fullName || '—' }}</dd></div>
-                      <div><dt>Ngày sinh</dt><dd>{{ cardDate(p.dateOfBirth) }}</dd></div>
-                      <div><dt>Lớp</dt><dd>{{ p.className || '—' }}</dd></div>
-                      <div><dt>Phòng</dt><dd>{{ p.room || '—' }}</dd></div>
-                      <div><dt>Hết hạn hợp đồng</dt><dd>{{ cardDate(p.contractEnd) }}</dd></div>
-                    </dl>
-                  }
-                }
-              </div>
-              @if (onReader()) {
-                <div class="card">
-                  <h2>Ảnh lưu trên thẻ</h2>
-                  <p class="hint">
-                    Ảnh sinh viên được tự thu nhỏ xuống dưới 4 KB trước khi ghi. Sinh viên chưa có ảnh thì tải lên ở
-                    <a [routerLink]="['/admin/students', c.studentId]">hồ sơ sinh viên</a> (nút In thẻ).
-                  </p>
-                  <div class="toolbar">
-                    <button type="button" class="primary" [disabled]="busy()" (click)="writePhoto(c)">
-                      Ghi ảnh sinh viên lên thẻ
-                    </button>
-                    <button type="button" [disabled]="busy()" (click)="readPhoto(c)">Đọc ảnh từ thẻ</button>
-                  </div>
-                  @if (photoUrl(); as url) {
-                    <figure class="chip-photo">
-                      <img [src]="url" alt="Ảnh đọc từ thẻ" />
-                      <figcaption class="hint">Đọc từ thẻ: {{ photoBytes() }} byte</figcaption>
-                    </figure>
-                  }
-                </div>
-              }
-            }
           }
         } @else if (notFound()) {
           <div class="card">
             <h2>Không tìm thấy thẻ</h2>
-            <p><a routerLink="/admin/cards">Quay lại danh sách thẻ</a></p>
+            <p><a routerLink="/admin/students">Quay lại danh sách sinh viên</a></p>
           </div>
         }
       </main>
@@ -242,21 +191,19 @@ export class CardDetailPage implements OnInit {
     { key: 'overview', label: 'Tổng quan và nạp tiền' },
     { key: 'transactions', label: 'Giao dịch' },
     { key: 'security', label: 'Bảo mật (PIN)' },
-    { key: 'profile', label: 'Hồ sơ trên thẻ' },
   ];
 
   protected readonly card = signal<Card | null>(null);
   protected readonly reader = signal<SimulatorState | null>(null);
   protected readonly transactions = signal<Row[]>([]);
-  protected readonly profile = signal<CardProfile | null>(null);
   protected readonly transfer = signal<TopupOrder | null>(null);
   protected readonly orderLabels = ORDER_STATUS_LABELS;
-  protected readonly photoUrl = signal<string | null>(null);
-  protected readonly photoBytes = signal(0);
   protected readonly notFound = signal(false);
   protected readonly busy = signal(false);
   protected readonly tab = signal<Tab>('overview');
   protected readonly onReader = computed(() => this.reader() !== null);
+  protected readonly absentHint =
+    'Đặt đúng thẻ này vào đầu đọc rồi tải lại trang. Nếu thẻ không còn, hãy hủy thẻ rồi cấp thẻ mới.';
   protected readonly pinText = computed(() => {
     const state = this.reader();
     if (!state) {
@@ -285,17 +232,8 @@ export class CardDetailPage implements OnInit {
   protected newPin = '';
   protected reason = '';
 
-  constructor() {
-    inject(DestroyRef).onDestroy(() => this.showPhoto(null));
-  }
-
   ngOnInit(): void {
-    this.route.paramMap.subscribe(() => {
-      // Hồ sơ và ảnh đọc từ thẻ trước không được hiện ở thẻ khác.
-      this.profile.set(null);
-      this.showPhoto(null);
-      void this.load();
-    });
+    this.route.paramMap.subscribe(() => void this.load());
   }
 
   protected async load(): Promise<void> {
@@ -374,52 +312,6 @@ export class CardDetailPage implements OnInit {
     }
   }
 
-  protected async writeProfile(): Promise<void> {
-    await this.readerCall('profile/write', {}, 'Đã ghi hồ sơ sinh viên lên thẻ');
-  }
-
-  protected async readProfile(): Promise<void> {
-    await this.readerCall('profile/read', {}, 'Đã đọc hồ sơ từ thẻ');
-  }
-
-  protected async writePhoto(card: Card): Promise<void> {
-    this.busy.set(true);
-    let chipPhoto: Blob;
-    try {
-      chipPhoto = await toChipPhoto(await this.api.photo(`/api/students/${card.studentId}/photo`));
-    } catch (error) {
-      const missing = error instanceof HttpErrorResponse && error.status === 404;
-      this.toast.error(missing ? 'Sinh viên chưa có ảnh, hãy tải ảnh lên ở hồ sơ sinh viên' : errorMessage(error));
-      this.busy.set(false);
-      return;
-    }
-    if (await this.readerCall('photo', chipPhoto, `Đã ghi ảnh lên thẻ (${chipPhoto.size} byte)`)) {
-      await this.readPhoto(card);
-    }
-  }
-
-  protected async readPhoto(card: Card): Promise<void> {
-    this.busy.set(true);
-    try {
-      this.showPhoto(await this.api.photo(`/api/reader/cards/${card.cardId}/photo`));
-    } catch (error) {
-      this.showPhoto(null);
-      const missing = error instanceof HttpErrorResponse && error.status === 404;
-      this.toast.error(missing ? 'Thẻ chưa có ảnh' : 'Không đọc được ảnh từ thẻ (kiểm tra PIN có bị khóa không)');
-    } finally {
-      this.busy.set(false);
-    }
-  }
-
-  private showPhoto(photo: Blob | null): void {
-    const old = this.photoUrl();
-    if (old) {
-      URL.revokeObjectURL(old);
-    }
-    this.photoBytes.set(photo?.size ?? 0);
-    this.photoUrl.set(photo ? URL.createObjectURL(photo) : null);
-  }
-
   /** Gửi một lệnh tới đầu đọc; trả về true khi thẻ và máy chủ đều chấp nhận. */
   private async readerCall(path: string, body: unknown, success: string): Promise<boolean> {
     const card = this.card();
@@ -437,9 +329,6 @@ export class CardDetailPage implements OnInit {
         return false;
       }
       this.toast.show(success);
-      if (outcome.profile) {
-        this.profile.set(outcome.profile);
-      }
       await this.load();
       return true;
     } catch (error) {
@@ -475,7 +364,10 @@ export class CardDetailPage implements OnInit {
     const request = this.onReader()
       ? () => this.api.post(`/api/reader/cards/${card.cardId}/terminate`, {})
       : () => this.api.put(`/api/cards/${card.cardId}/state`, { state: TERMINATED, reason: this.reason });
-    void this.run(request, 'Đã hủy thẻ');
+    const done = this.onReader()
+      ? 'Đã hủy thẻ'
+      : 'Đã hủy thẻ trên máy chủ. Thẻ không có trên đầu đọc nên chip chưa được ghi.';
+    void this.run(request, done);
   }
 
   private async run(action: () => Promise<unknown>, success: string): Promise<void> {
@@ -486,17 +378,13 @@ export class CardDetailPage implements OnInit {
         this.toast.error(result.code ? `${result.message} (${result.code})` : String(result.message));
         return;
       }
-      this.toast.show(success);
+      // Đầu đọc trả kèm câu mô tả việc đã làm (ví dụ chip có được ghi hay không).
+      this.toast.show(result?.ok && result.message ? result.message : success);
       await this.load();
     } catch (error) {
       this.toast.error(errorMessage(error));
     } finally {
       this.busy.set(false);
     }
-  }
-
-  /** Ngày trên thẻ lưu dạng ddMMyyyy (tối đa 8 byte); hiện dd/MM/yyyy, trống thì gạch ngang. */
-  protected cardDate(value: string): string {
-    return /^\d{8}$/.test(value) ? `${value.slice(0, 2)}/${value.slice(2, 4)}/${value.slice(4)}` : value || '—';
   }
 }

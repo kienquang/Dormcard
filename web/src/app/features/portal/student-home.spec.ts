@@ -37,13 +37,30 @@ describe('student portal', () => {
     server.expectOne('/api/me/transactions?size=100').flush({ items: [], total: 0 });
     server.expectOne('/api/me/invoices').flush([{ period: '2026-11', kind: 'ELECTRIC', amount: 31500, paid: false }]);
     server.expectOne('/api/me/access-logs?size=100').flush({ items: [], total: 0 });
+    server.expectOne('/api/me/notices').flush([{ period: '2026-11', sentAt: '2026-12-03T08:00:00Z' }]);
     await settle();
     fixture.detectChanges();
 
     const text: string = fixture.nativeElement.textContent;
-    for (const part of ['Nguyễn Văn Thử', 'A1-101', '51.500', '31.500', 'Chưa thu', 'Chưa có giao dịch']) {
+    for (const part of ['Nguyễn Văn Thử', 'A1-101', '51.500', '31.500', 'phiếu báo thu kỳ 11/2026']) {
       expect(text).toContain(part);
     }
+
+    // Mỗi mục của hồ sơ hiện riêng: bấm mục để xem nội dung.
+    const open = (label: string) => {
+      const button = [...fixture.nativeElement.querySelectorAll('.profile-nav button')].find(
+        (item) => (item as HTMLElement).textContent?.trim() === label,
+      ) as HTMLElement;
+      button.click();
+      fixture.detectChanges();
+      return fixture.nativeElement.querySelector('.profile-panel').textContent as string;
+    };
+    expect(open('Lịch sử giao dịch')).toContain('Chưa có giao dịch');
+    expect(open('Lịch sử ra vào')).toContain('Chưa có lượt ra vào');
+    expect(open('Thông tin cá nhân')).toContain('Nguyễn Văn Thử');
+    expect(open('Thẻ')).toContain('AA');
+    expect(open('Báo mất thẻ')).toContain('Báo mất thì thẻ bị chặn ngay');
+    expect(open('Nạp tiền')).toContain('Chưa có lệnh nạp nào');
     server.verify();
   });
 });

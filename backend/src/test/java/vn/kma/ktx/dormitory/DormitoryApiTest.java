@@ -44,7 +44,7 @@ class DormitoryApiTest {
     @Test
     void should_forbid_non_admin() throws Exception {
         mvc.perform(get("/api/buildings").with(as("STUDENT"))).andExpect(status().isForbidden());
-        mvc.perform(get("/api/rooms").with(as("GUARD"))).andExpect(status().isForbidden());
+        mvc.perform(get("/api/buildings").with(as("CASHIER"))).andExpect(status().isForbidden());
     }
 
     @Test

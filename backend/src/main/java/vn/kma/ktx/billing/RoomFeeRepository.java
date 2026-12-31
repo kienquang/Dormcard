@@ -8,7 +8,7 @@ public interface RoomFeeRepository {
     }
 
     /** Sinh vien dang o phong co gia, hop dong con hieu luc trong ky. */
-    record Charge(long studentId, long monthlyFee) {
+    record Charge(long studentId, String roomCode, long monthlyFee) {
     }
 
     List<RoomFee> list();

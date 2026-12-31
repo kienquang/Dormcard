@@ -2,6 +2,7 @@ import { Component, input } from '@angular/core';
 
 export const ICON_PATHS = {
   add: 'M6 3h8l4 4v14H6zM14 3v4h4M12 11v6M9 14h6',
+  card: 'M2.5 6.5h19v11h-19zM2.5 10h19M6 14.5h4',
   close: 'M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18M9 9l6 6M15 9l-6 6',
   edit: 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4',
   reload: 'M20 11a8 8 0 1 0-2.3 6.3M20 4v7h-7',

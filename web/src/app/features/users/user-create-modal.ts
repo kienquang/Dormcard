@@ -70,7 +70,7 @@ export class UserCreateModal implements OnInit {
   readonly closed = output<void>();
 
   private readonly api = inject(AdminApi);
-  protected readonly roles: Role[] = ['STUDENT', 'ADMIN', 'GUARD', 'CASHIER'];
+  protected readonly roles: Role[] = ['STUDENT', 'ADMIN', 'MANAGER', 'CASHIER'];
   protected readonly roleLabels = ROLE_LABELS;
   protected readonly students = signal<Student[]>([]);
   protected readonly busy = signal(false);

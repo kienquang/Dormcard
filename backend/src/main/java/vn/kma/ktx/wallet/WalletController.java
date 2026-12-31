@@ -76,7 +76,7 @@ class WalletController {
     }
 
     @GetMapping("/transactions")
-    @PreAuthorize("hasAnyRole('ADMIN', 'CASHIER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CASHIER')")
     PageResult<LedgerRepository.Transaction> list(@RequestParam(required = false) String cardId,
             @RequestParam(required = false) Long studentId,
             @RequestParam(defaultValue = "0") @Min(0) int page,
@@ -85,7 +85,7 @@ class WalletController {
     }
 
     @GetMapping("/security-alerts")
-    @PreAuthorize("hasRole('ADMIN')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     List<LedgerRepository.Alert> alerts() {
         return ledger.openAlerts();
     }

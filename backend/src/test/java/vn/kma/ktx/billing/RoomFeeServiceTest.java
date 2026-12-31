@@ -20,12 +20,13 @@ class RoomFeeServiceTest {
     @Test
     void should_invoice_each_resident_once_per_period() {
         when(fees.charges("2026-12-01")).thenReturn(
-                List.of(new RoomFeeRepository.Charge(1, 300_000), new RoomFeeRepository.Charge(2, 450_000)));
+                List.of(new RoomFeeRepository.Charge(1, "A1-101", 300_000),
+                        new RoomFeeRepository.Charge(2, "A1-102", 450_000)));
         when(billing.invoiceExists(1, "ROOM", "2026-12")).thenReturn(true);
 
         assertEquals(1, service.generate("admin", "2026-12"));
         verify(billing).insertInvoice(2, "ROOM", "2026-12", 450_000);
-        verify(details).save(2, "ROOM", "2026-12", new InvoiceDetail(null, null, null, 1, 450_000, 1));
+        verify(details).save(2, "ROOM", "2026-12", new InvoiceDetail("A1-102", null, null, 1, 450_000, 1));
     }
 
     @Test

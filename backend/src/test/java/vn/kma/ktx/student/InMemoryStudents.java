@@ -1,5 +1,6 @@
 package vn.kma.ktx.student;
 
+import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -17,6 +18,15 @@ public final class InMemoryStudents implements StudentRepository {
     @Override
     public StudentPage search(String query, int page, int size) {
         List<Student> matches = byId.values().stream()
+                .filter(student -> student.studentCode().contains(query) || student.fullName().contains(query))
+                .toList();
+        return new StudentPage(matches.stream().skip((long) page * size).limit(size).toList(), matches.size());
+    }
+
+    @Override
+    public StudentPage searchUnhoused(String query, LocalDate notBefore, int page, int size) {
+        List<Student> matches = byId.values().stream()
+                .filter(student -> student.roomId() == null && !student.contractEnd().isBefore(notBefore))
                 .filter(student -> student.studentCode().contains(query) || student.fullName().contains(query))
                 .toList();
         return new StudentPage(matches.stream().skip((long) page * size).limit(size).toList(), matches.size());

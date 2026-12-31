@@ -1,10 +1,8 @@
 package vn.kma.ktx.simulator;
 
-import java.security.SecureRandom;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
-import java.util.Base64;
 import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.LinkedHashMap;
@@ -15,10 +13,12 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.event.EventListener;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import vn.kma.ktx.gateway.CardException;
+import vn.kma.ktx.gateway.PcscHost;
 import dorm.card.StatusWords;
 import vn.kma.ktx.student.Student;
 import vn.kma.ktx.student.StudentRepository;
@@ -28,7 +28,9 @@ import vn.kma.ktx.audit.AuditTrail;
 import vn.kma.ktx.billing.BillingRepository;
 import vn.kma.ktx.card.BlacklistService;
 import vn.kma.ktx.card.Card;
+import vn.kma.ktx.card.CardAssigned;
 import vn.kma.ktx.card.CardService;
+import vn.kma.ktx.card.CardStockService;
 import vn.kma.ktx.card.TerminalRepository;
 import vn.kma.ktx.crypto.CardKeys;
 import vn.kma.ktx.gateway.SimulatedCard;
@@ -38,9 +40,8 @@ import vn.kma.ktx.web.ApiException;
 import vn.kma.ktx.web.Hex;
 
 /**
- * The gia trong bo nho may chu, dung de thu va demo khi chua co the that. Di qua dung cac dich vu that (phat hanh, token,
- * so cai, cong). CHI bat khi ktx.simulator.enabled=true vi quan tri co the tu nap tien. Moi lan mot the; khoi dong lai
- * may chu thi mat the gia.
+ * Thao tac voi the trong dau doc PC/SC de thu va demo, di qua dung cac dich vu that (phat hanh, token, so cai, cong).
+ * CHI bat khi ktx.simulator.enabled=true vi quan tri co the tu nap tien va may chu tu nhap PIN thay nguoi cam the.
  */
 @Service
 @Order(50)
@@ -79,6 +80,7 @@ public class SimulatorService implements ApplicationRunner {
     }
 
     private final CardService cards;
+    private final CardStockService stock;
     private final LedgerService ledger;
     private final AccessService access;
     private final BlacklistService blacklist;
@@ -88,14 +90,15 @@ public class SimulatorService implements ApplicationRunner {
     private final AuditTrail audit;
     private final SimulatorJournal journal;
     private final StudentRepository students;
-    private final SecureRandom random = new SecureRandom();
-    /** Cac the gia dang chay, theo ma the (hex); mat khi may chu khoi dong lai. */
+    private final PcscHost host;
+    /** Cac the may chu biet, theo ma the (hex); doc lai tu nhat ky sau khi khoi dong lai. */
     private final Map<String, Session> sessions = new LinkedHashMap<>();
 
-    public SimulatorService(CardService cards, LedgerService ledger, AccessService access, BlacklistService blacklist,
+    public SimulatorService(CardService cards, CardStockService stock, LedgerService ledger, AccessService access, BlacklistService blacklist,
             TerminalRepository terminals, BillingRepository billing, CardKeys keys, AuditTrail audit,
-            SimulatorJournal journal, StudentRepository students) {
+            SimulatorJournal journal, StudentRepository students, PcscHost host) {
         this.cards = cards;
+        this.stock = stock;
         this.ledger = ledger;
         this.access = access;
         this.blacklist = blacklist;
@@ -105,6 +108,7 @@ public class SimulatorService implements ApplicationRunner {
         this.audit = audit;
         this.journal = journal;
         this.students = students;
+        this.host = host;
         LOG.warn("CHE DO GIA LAP THE DANG BAT: khong dung cho van hanh that");
     }
 
@@ -113,15 +117,15 @@ public class SimulatorService implements ApplicationRunner {
         restore();
     }
 
-    /** Bo cac the dang giu trong bo nho roi dung lai tu nhat ky (giong luc khoi dong lai may chu). */
+    /** Bo danh sach the trong bo nho roi doc lai tu nhat ky (giong luc khoi dong lai may chu). */
     public synchronized void reload() {
         sessions.clear();
         restore();
     }
 
     /**
-     * Dung lai cac the gia tu nhat ky sau khi khoi dong lai may chu: chay lai dung cac thao tac da lam tren the. Bo qua
-     * the da bi huy, khong con trong CSDL hoac co khoa khong khop (vi du da doi khoa phat hanh).
+     * Nho lai cac the da phat hanh sau khi khoi dong lai may chu. Du lieu nam tren the nen khong gui lenh nao; chi can
+     * ma the, chu the va PIN hien tai. Bo qua the da huy hoac khong con trong CSDL.
      */
     public synchronized void restore() {
         Map<String, List<SimulatorJournal.Entry>> byCard = new LinkedHashMap<>();
@@ -135,7 +139,7 @@ public class SimulatorService implements ApplicationRunner {
         }
         for (Map.Entry<String, List<SimulatorJournal.Entry>> item : byCard.entrySet()) {
             try {
-                Session restored = replay(item.getKey(), item.getValue());
+                Session restored = reattach(item.getKey(), item.getValue());
                 if (restored != null) {
                     sessions.put(item.getKey(), restored);
                     LOG.info("Da khoi phuc the gia lap {}", item.getKey());
@@ -146,54 +150,52 @@ public class SimulatorService implements ApplicationRunner {
         }
     }
 
-    /** null neu the da huy hoac khong dung duoc nua. */
-    private Session replay(String cardHex, List<SimulatorJournal.Entry> entries) {
-        SimulatorJournal.Entry first = entries.get(0);
-        if (!"NEW".equals(first.op()) || first.studentId() == null) {
+    /**
+     * null neu the da huy hoac con nam trong kho (chua gan cho ai). Chu the den tu NEW (cap truc tiep) hoac ASSIGN
+     * (gan tu kho).
+     */
+    private Session reattach(String cardHex, List<SimulatorJournal.Entry> entries) {
+        String first = entries.get(0).op();
+        if (!"NEW".equals(first) && !"STOCK".equals(first)) {
             return null;
         }
-        byte[] id = Hex.bytes(cardHex);
-        SimulatedCard card = newCard(id);
-        for (SimulatorJournal.Entry entry : entries.subList(1, entries.size())) {
+        Long studentId = null;
+        String pin = PIN;
+        for (SimulatorJournal.Entry entry : entries) {
             switch (entry.op()) {
-                case "PROFILE" -> card.writeProfile(new SimulatedCard.Profile(entry.values().get(0),
-                        entry.values().get(1), entry.values().get(2), entry.values().get(3), entry.values().get(4),
-                        entry.values().get(5)));
-                case "TOPUP" -> replayTopup(card, id, entry);
-                case "PAY" -> card.pay(entry.service(), entry.amount(), entry.timestamp(), CASHIER_ID, cashierKey());
-                case "PHOTO" -> card.writePhoto(Base64.getDecoder().decode(entry.text()));
-                case "WRONG_PIN" -> card.tryWrongPin();
-                case "PIN_OK" -> card.verifyCurrentPin();
-                case "CHANGE_PIN" -> card.changePin(entry.text());
-                case "UNBLOCK" -> card.unblockWithPuk(entry.text());
                 case "DESTROY" -> {
                     return null;
                 }
-                default -> LOG.warn("Bo qua thao tac nhat ky khong biet: {}", entry.op());
+                case "NEW", "ASSIGN" -> studentId = entry.studentId();
+                case "CHANGE_PIN", "UNBLOCK" -> pin = entry.text();
+                default -> {
+                }
             }
         }
-        Card server = cards.require(id);
-        if (server.state() == Card.TERMINATED || !java.util.Arrays.equals(server.modulus(), card.publicKeyModulus())) {
+        if (studentId == null) {
             return null;
         }
-        return new Session(id, first.studentId(), card);
+        byte[] id = Hex.bytes(cardHex);
+        if (cards.require(id).state() == Card.TERMINATED) {
+            return null;
+        }
+        return new Session(id, studentId, host.attach(id, pin, keys.adminCardKey(id)));
     }
 
-    private void replayTopup(SimulatedCard card, byte[] id, SimulatorJournal.Entry entry) {
-        long next = card.read(CASHIER_ID, cashierKey()).counter() + 1;
-        byte[] token = keys.signTopupToken(id, next, entry.amount(), 0, entry.timestamp(), CASHIER_ID);
-        card.topup(entry.amount(), entry.timestamp(), token, CASHIER_ID, cashierKey());
-    }
-
-    /** null neu khong co the gia nao ung voi ma the nay. */
+    /** null neu khong thao tac duoc voi the mang ma nay. */
     public synchronized State state(String cardId) {
         Session found = findSession(cardId);
-        return found == null ? null : stateOf(found);
+        return found == null || !host.holds(found.cardId) ? null : stateOf(found);
     }
 
-    /** Moi the gia dang chay, theo thu tu phat hanh. */
+    /** Moi the dang thao tac duoc, theo thu tu phat hanh. */
     public synchronized List<State> states() {
-        return sessions.values().stream().map(this::stateOf).toList();
+        return sessions.values().stream().filter(session -> host.holds(session.cardId)).map(this::stateOf).toList();
+    }
+
+    /** Ten dau doc dang dung. */
+    public String readerName() {
+        return host.description();
     }
 
     private State stateOf(Session found) {
@@ -206,42 +208,97 @@ public class SimulatorService implements ApplicationRunner {
     }
 
     public synchronized String issue(String actor, long studentId) {
+        // Kiem tra truoc khi tao ho so the tren may chu, de khong de lai the dang phat hanh do dang.
+        host.requireBlankCard();
         ensureTerminal(actor, GATE_ID, TerminalRepository.GATE, "Cổng giả lập");
         ensureTerminal(actor, CASHIER_ID, TerminalRepository.CASHIER, "Quầy giả lập");
-        byte[] id = new byte[8];
-        random.nextBytes(id);
+        byte[] id = cards.nextCardId(studentId);
         cards.startIssuance(actor, studentId, id);
         SimulatedCard card = newCard(id);
-        cards.signCertificate(actor, id, card.publicKeyModulus(), card.publicKeyExponent());
-        cards.setState(actor, id, Card.ACTIVE, "Giả lập phát hành");
+        // Ghi nho ngay sau khi chip da nhan khoa: neu buoc sau loi, quan tri van thay va thu hoi duoc the.
         Session created = new Session(id, studentId, card);
         sessions.put(Hex.of(id), created);
-        journal.append(new SimulatorJournal.Entry(Hex.of(id), "NEW", studentId, null, null, null, null, null));
-        applyProfile(created, profileOf(cards.require(id)));
+        journal.append(new SimulatorJournal.Entry(Hex.of(id), "NEW", studentId, null));
+        cards.signCertificate(actor, id, card.publicKeyModulus(), card.publicKeyExponent());
+        cards.setState(actor, id, Card.ACTIVE, "Giả lập phát hành");
+        card.writeProfile(profileOf(cards.require(id)));
         return "Đã phát hành thẻ " + Hex.of(id);
     }
 
-    private SimulatedCard newCard(byte[] id) {
-        return new SimulatedCard(id, PIN, (RSAPublicKey) keys.issuerPublicKey(), keys.adminCardKey(id),
-                keys.terminalMasterKey());
+    /**
+     * Buoc 1 cua cap the hang loat: ghi chip trang thanh the trong kho, chua gan sinh vien. Chip tu sinh khoa; may chu
+     * chi nho ma the, khoa cong khai va chung thu de buoc gan (tren web) khong can cham vao chip.
+     */
+    public synchronized String issueStock(String actor) {
+        host.requireBlankCard();
+        ensureTerminal(actor, GATE_ID, TerminalRepository.GATE, "Cổng giả lập");
+        ensureTerminal(actor, CASHIER_ID, TerminalRepository.CASHIER, "Quầy giả lập");
+        byte[] id = stock.newCardId();
+        SimulatedCard card = newCard(id);
+        // Chip da nhan khoa roi: ghi nhat ky truoc, de neu buoc sau loi van truy ra duoc ma the nao da bi ghi.
+        journal.append(SimulatorJournal.Entry.of(Hex.of(id), "STOCK"));
+        try {
+            stock.register(actor, id, card.publicKeyModulus(), card.publicKeyExponent());
+        } catch (RuntimeException e) {
+            LOG.error("Chip da ghi nhung chua dua duoc vao kho, cardId={}", Hex.of(id), e);
+            throw e;
+        }
+        return "Đã ghi chip thẻ " + Hex.of(id) + " vào kho";
     }
 
-    private void applyProfile(Session target, SimulatedCard.Profile profile) {
-        target.card.writeProfile(profile);
-        journal.append(new SimulatorJournal.Entry(Hex.of(target.cardId), "PROFILE", null, null, null, null, null,
-                List.of(profile.studentCode(), profile.fullName(), profile.dateOfBirth(), profile.className(),
-                        profile.room(), profile.contractEnd())));
+    /** Chi doc: nem loi neu dau doc khong co chip trang (de script kiem tra truoc khi ghi). */
+    public synchronized void requireBlankCard() {
+        host.requireBlankCard();
+    }
+
+    /** The trong kho vua duoc gan: nho chu the de dau doc thao tac duoc, va ghi ho so len chip neu chip dang o dau doc. */
+    @EventListener
+    public synchronized void onAssigned(CardAssigned event) {
+        byte[] id = Hex.bytes(event.cardId());
+        try {
+            journal.append(new SimulatorJournal.Entry(event.cardId(), "ASSIGN", event.studentId(), null));
+            Session adopted = new Session(id, event.studentId(), host.attach(id, PIN, keys.adminCardKey(id)));
+            sessions.put(event.cardId(), adopted);
+            if (host.holds(id)) {
+                adopted.card.writeProfile(profileOf(cards.require(id)));
+            }
+        } catch (RuntimeException e) {
+            LOG.warn("Chua nho/ghi ho so cho the vua gan, cardId={}: {}", event.cardId(), e.getClass().getSimpleName());
+        }
+    }
+
+    private SimulatedCard newCard(byte[] id) {
+        return host.personalize(id, PIN, (RSAPublicKey) keys.issuerPublicKey(), keys.adminCardKey(id),
+                keys.terminalMasterKey());
     }
 
     /** Huy the tren may chu de sinh vien co the nhan the khac. */
     public synchronized String destroy(String cardId, String actor) {
-        Session current = current(cardId);
+        Session current = known(cardId);
         if (cards.require(current.cardId).state() != Card.TERMINATED) {
             cards.setState(actor, current.cardId, Card.TERMINATED, "Kết thúc giả lập");
         }
         sessions.remove(Hex.of(current.cardId));
         journal.append(SimulatorJournal.Entry.of(Hex.of(current.cardId), "DESTROY"));
-        return "Đã hủy thẻ giả lập";
+        return terminateChip(current) ? "Đã hủy thẻ và ghi trạng thái hủy xuống chip"
+                : "Đã hủy thẻ trên máy chủ, nhưng chưa ghi được xuống chip";
+    }
+
+    /** Máy chủ đã hủy rồi nên chip không ghi được cũng chỉ báo lại, không hoàn tác. */
+    private boolean terminateChip(Session found) {
+        String cardId = Hex.of(found.cardId);
+        if (!host.holds(found.cardId)) {
+            LOG.warn("The khong nam trong dau doc nen chua ghi trang thai huy, cardId={}", cardId);
+            return false;
+        }
+        try {
+            found.card.terminate();
+            LOG.info("Da ghi trang thai huy xuong chip, cardId={}", cardId);
+            return true;
+        } catch (vn.kma.ktx.gateway.CardException | vn.kma.ktx.gateway.CardUnreachableException e) {
+            LOG.warn("Chua ghi duoc trang thai huy xuong chip, cardId={}", cardId, e);
+            return false;
+        }
     }
 
     public synchronized String topup(String cardId, String actor, long amount) {
@@ -249,8 +306,6 @@ public class SimulatorService implements ApplicationRunner {
         LedgerService.TopupToken token = ledger.topupToken(actor, current.cardId, amount, CASHIER_ID);
         Receipt signed = current.card.topup(amount, token.timestamp(), Hex.bytes(token.token()), CASHIER_ID,
                 cashierKey());
-        journal.append(new SimulatorJournal.Entry(Hex.of(current.cardId), "TOPUP", null, amount, null,
-                token.timestamp(), null, null));
         submit(actor, current, new Pending(signed, null));
         return "Đã nạp " + amount + " đ";
     }
@@ -266,8 +321,6 @@ public class SimulatorService implements ApplicationRunner {
                 cashierKey());
         Pending pending = new Pending(signed, null);
         try {
-            journal.append(new SimulatorJournal.Entry(Hex.of(current.cardId), "TOPUP", null, amount, null,
-                    token.timestamp(), null, null));
             submit(actor, current, pending);
         } catch (RuntimeException e) {
             current.held.add(pending);
@@ -356,7 +409,6 @@ public class SimulatorService implements ApplicationRunner {
     public synchronized String wrongPin(String cardId) {
         Session current = current(cardId);
         int left = current.card.tryWrongPin();
-        journal.append(SimulatorJournal.Entry.of(Hex.of(current.cardId), "WRONG_PIN"));
         return left == 0 ? "PIN sai. Thẻ đã KHÓA PIN, cần mở khóa bằng PUK"
                 : "PIN sai. Còn " + left + " lần thử";
     }
@@ -364,23 +416,21 @@ public class SimulatorService implements ApplicationRunner {
     public synchronized String changePin(String cardId, String newPin) {
         Session current = current(cardId);
         current.card.changePin(requirePin(newPin));
-        journal.append(new SimulatorJournal.Entry(Hex.of(current.cardId), "CHANGE_PIN", null, null, null, null,
-                newPin, null));
+        journal.append(new SimulatorJournal.Entry(Hex.of(current.cardId), "CHANGE_PIN", null, newPin));
         return "Đã đổi PIN thẻ";
     }
 
     public synchronized String unblockWithPuk(String cardId, String newPin) {
         Session current = current(cardId);
         current.card.unblockWithPuk(requirePin(newPin));
-        journal.append(new SimulatorJournal.Entry(Hex.of(current.cardId), "UNBLOCK", null, null, null, null,
-                newPin, null));
+        journal.append(new SimulatorJournal.Entry(Hex.of(current.cardId), "UNBLOCK", null, newPin));
         return "Đã mở khóa bằng PUK và đặt PIN mới";
     }
 
     /** Ghi lai ho so sinh vien tu may chu len the. */
     public synchronized String writeProfile(String cardId) {
         Session current = current(cardId);
-        applyProfile(current, profileOf(cards.require(current.cardId)));
+        current.card.writeProfile(profileOf(cards.require(current.cardId)));
         return "Đã ghi hồ sơ sinh viên lên thẻ";
     }
 
@@ -397,8 +447,6 @@ public class SimulatorService implements ApplicationRunner {
         }
         Session current = current(cardId);
         current.card.writePhoto(jpeg);
-        journal.append(new SimulatorJournal.Entry(Hex.of(current.cardId), "PHOTO", null, null, null, null,
-                Base64.getEncoder().encodeToString(jpeg), null));
         return "Đã ghi ảnh lên thẻ";
     }
 
@@ -412,18 +460,9 @@ public class SimulatorService implements ApplicationRunner {
                 && (data[0] & 0xFF) == 0xFF && (data[1] & 0xFF) == 0xD8 && (data[2] & 0xFF) == 0xFF;
     }
 
-    /** Kiem tra PIN nguoi cam the nhap. Ghi nhat ky ca dung lan sai vi ca hai deu doi bo dem tren the. */
+    /** Kiem tra PIN nguoi cam the nhap; the tu dem lan sai. */
     public synchronized void checkPin(String cardId, String pin) {
-        Session current = current(cardId);
-        try {
-            current.card.verifyPin(requirePin(pin));
-        } catch (CardException e) {
-            if (StatusWords.pinTriesRemaining(e.statusWord()).isPresent()) {
-                journal.append(SimulatorJournal.Entry.of(Hex.of(current.cardId), "WRONG_PIN"));
-            }
-            throw e;
-        }
-        journal.append(SimulatorJournal.Entry.of(Hex.of(current.cardId), "PIN_OK"));
+        current(cardId).card.verifyPin(requirePin(pin));
     }
 
     /** Ho so ma the le ra phai dang giu, theo du lieu hien tai cua may chu. */
@@ -467,18 +506,28 @@ public class SimulatorService implements ApplicationRunner {
         return "Đã gỡ thẻ khỏi blacklist";
     }
 
-    /** cardId rong thi chon the gia duy nhat dang chay (neu co dung mot). */
+    /** The may chu biet va dang thao tac duoc. */
     private Session current(String cardId) {
+        Session found = known(cardId);
+        if (!host.holds(found.cardId)) {
+            throw conflict("SIM_NO_CARD", host.absentMessage());
+        }
+        return found;
+    }
+
+    /** cardId rong thi chon the duy nhat may chu biet (neu co dung mot). */
+    private Session known(String cardId) {
         Session found = findSession(cardId);
         if (found == null) {
-            throw conflict("SIM_NO_CARD", "Không có thẻ giả lập này (máy chủ khởi động lại thì thẻ giả lập mất)");
+            throw conflict("SIM_NO_CARD", host.absentMessage());
         }
         return found;
     }
 
     private Session findSession(String cardId) {
         if (cardId == null) {
-            return sessions.size() == 1 ? sessions.values().iterator().next() : null;
+            // Khong noi the nao thi la the dang nam trong dau doc.
+            return sessions.values().stream().filter(session -> host.holds(session.cardId)).findFirst().orElse(null);
         }
         return sessions.get(cardId.toUpperCase());
     }
@@ -493,8 +542,6 @@ public class SimulatorService implements ApplicationRunner {
     private Receipt sign(Session current, int serviceCode, long amount) {
         long time = now();
         Receipt signed = current.card.pay(serviceCode, amount, time, CASHIER_ID, cashierKey());
-        journal.append(new SimulatorJournal.Entry(Hex.of(current.cardId), "PAY", null, amount, serviceCode, time,
-                null, null));
         return signed;
     }
 

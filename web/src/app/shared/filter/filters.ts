@@ -10,6 +10,8 @@ export interface SelectFilter {
   labels?: Record<string, string>;
   /** Cách hiển thị giá trị không có trong labels; khi có thì sắp lựa chọn theo giá trị gốc, mới trước. */
   format?: (value: string) => string;
+  /** Luôn liệt kê mọi mã trong labels theo thứ tự khai báo, kể cả mã chưa có dòng nào. */
+  listAll?: boolean;
 }
 
 /** Lọc theo khoảng ngày, gồm cả hai đầu, theo giờ máy. */
@@ -32,6 +34,9 @@ export interface Option {
 }
 
 export function optionsOf(filter: SelectFilter, rows: Row[]): Option[] {
+  if (filter.listAll && filter.labels) {
+    return Object.entries(filter.labels).map(([value, label]) => ({ value, label }));
+  }
   const values = new Set<string>();
   for (const row of rows) {
     const value = filter.value(row);

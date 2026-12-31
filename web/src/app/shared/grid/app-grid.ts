@@ -1,6 +1,14 @@
 import { Component, computed, effect, input, output, signal } from '@angular/core';
 import { AgGridAngular } from 'ag-grid-angular';
-import { ColDef, GridApi, GridReadyEvent, RowClassParams, RowClickedEvent, RowDoubleClickedEvent } from 'ag-grid-community';
+import {
+  ColDef,
+  GridApi,
+  GridReadyEvent,
+  RowClassParams,
+  RowClickedEvent,
+  RowDoubleClickedEvent,
+  RowSelectionOptions,
+} from 'ag-grid-community';
 
 import { pageItems } from './page-items';
 
@@ -27,9 +35,11 @@ const DEFAULT_PAGE_SIZE = 20;
       [quickFilterText]="quickFilter()"
       [suppressCellFocus]="true"
       [getRowClass]="rowClassOf"
+      [rowSelection]="selection()"
       [domLayout]="pagination() ? 'normal' : 'autoHeight'"
       (gridReady)="onGridReady($event)"
       (paginationChanged)="syncPager()"
+      (selectionChanged)="onSelectionChanged()"
       (rowClicked)="onRowClicked($event)"
       (rowDoubleClicked)="onRowDoubleClicked($event)"
     />
@@ -76,10 +86,31 @@ export class AppGrid<T> {
   /** Lớp CSS thêm cho từng hàng, ví dụ để tô đỏ phiếu quá hạn. */
   readonly rowClass = input<(row: T) => string | undefined>();
 
+  /** Hiện ô tick ở đầu mỗi dòng và ô chọn tất cả ở tiêu đề. */
+  readonly selectable = input(false);
+  /** Dòng nào không được tick (ô bị khóa, không bị chọn khi bấm chọn tất cả). Mặc định mọi dòng đều tick được. */
+  readonly rowSelectable = input<(row: T) => boolean>(() => true);
+
   readonly rowClicked = output<T>();
+  readonly selectionChanged = output<T[]>();
   readonly rowDoubleClicked = output<T>();
 
   protected readonly pageSizeOptions = PAGE_SIZE_OPTIONS;
+
+  protected readonly selection = computed<RowSelectionOptions<T> | undefined>(() => {
+    const canSelect = this.rowSelectable();
+    return this.selectable()
+      ? {
+          mode: 'multiRow',
+          checkboxes: true,
+          headerCheckbox: true,
+          // Chỉ tick được bằng ô vuông, bấm vào dòng vẫn dành cho xem chi tiết.
+          enableClickSelection: false,
+          selectAll: 'filtered',
+          isRowSelectable: (node) => (node.data ? canSelect(node.data) : false),
+        }
+      : undefined;
+  });
 
   /** Số dòng mỗi trang đang chọn; khởi tạo từ pageSize nhưng người dùng đổi được trên thanh phân trang. */
   protected readonly size = signal(DEFAULT_PAGE_SIZE);
@@ -109,6 +140,10 @@ export class AppGrid<T> {
     this.page.set(this.api.paginationGetCurrentPage() + 1);
     this.totalPages.set(this.api.paginationGetTotalPages());
     this.total.set(this.api.paginationGetRowCount());
+  }
+
+  protected onSelectionChanged(): void {
+    this.selectionChanged.emit(this.api?.getSelectedRows() ?? []);
   }
 
   protected goTo(page: number): void {

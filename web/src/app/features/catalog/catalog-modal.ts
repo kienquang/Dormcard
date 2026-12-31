@@ -38,8 +38,8 @@ import { CatalogConfig, CatalogOption } from './catalog';
             }
           </label>
         }
-        @if (error()) {
-          <p class="error-text" role="alert">{{ error() }}</p>
+        @if (rangeError() || error()) {
+          <p class="error-text" role="alert">{{ rangeError() || error() }}</p>
         }
       </form>
       @if (viewing()) {
@@ -49,7 +49,7 @@ import { CatalogConfig, CatalogOption } from './catalog';
           </button>
         }
       } @else {
-        <button modal-footer type="submit" form="catalog-form" class="primary" [disabled]="busy() || !complete()">
+        <button modal-footer type="submit" form="catalog-form" class="primary" [disabled]="busy() || !complete() || !!rangeError()">
           <app-icon name="save" />Lưu
         </button>
       }
@@ -88,8 +88,23 @@ export class CatalogModal implements OnInit {
     return this.config().fields.every((field) => this.model[field.key] !== null && this.model[field.key] !== '');
   }
 
+  /** Báo rõ ô số nằm ngoài khoảng cho phép, thay vì chờ máy chủ từ chối chung chung. */
+  protected rangeError(): string {
+    for (const field of this.config().fields) {
+      const value = this.model[field.key];
+      if (field.type !== 'number' || value === null || value === '') {
+        continue;
+      }
+      const number = Number(value);
+      if ((field.min !== undefined && number < field.min) || (field.max !== undefined && number > field.max)) {
+        return `${field.label} phải từ ${field.min ?? '...'} đến ${field.max ?? '...'}`;
+      }
+    }
+    return '';
+  }
+
   protected async save(): Promise<void> {
-    if (this.viewing() || !this.complete()) {
+    if (this.viewing() || !this.complete() || this.rangeError()) {
       return;
     }
     this.busy.set(true);

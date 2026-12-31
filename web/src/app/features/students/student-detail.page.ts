@@ -2,8 +2,9 @@ import { Component, computed, effect, inject, input, signal, viewChild } from '@
 import { RouterLink } from '@angular/router';
 
 import { AdminApi } from '../../core/admin.api';
+import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-messages';
-import { Card, Student, UserSummary } from '../../core/models';
+import { Card, Page, Student, UserSummary } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { PageHeader } from '../../layout/page-header';
 import { Icon } from '../../shared/ui/icon';
@@ -12,6 +13,15 @@ import { AccountActions } from '../users/account-actions';
 import { IssuedPassword, TempPassword } from '../users/temp-password';
 import { CardPrint } from './card-print';
 import { initialsOf, isExpired, viDate } from './profile';
+import {
+  CARD_STATUS_LABELS,
+  PRESENCE_LABELS,
+  Presence,
+  cardStatusOf,
+  cardStatusTone,
+  pickCard,
+  presenceOf,
+} from './student-cards';
 import { ResidencyModal } from './residency-modal';
 import { StudentForm } from './student-form';
 import { StudentOverview } from './student-overview';
@@ -29,12 +39,14 @@ const CARD_TERMINATED = 3;
           <button type="button" (click)="reload()"><app-icon name="reload" />Tải lại</button>
           <button type="button" (click)="residency.set(true)">Nội trú</button>
           <button type="button" (click)="printing.set(true)">In thẻ</button>
-          @if (cardId(); as id) {
-            <a class="button-link" [routerLink]="['/admin/cards', id]">Thẻ KTX</a>
-          } @else {
-            <a class="button-link" routerLink="/admin/cards/issue" [queryParams]="{ studentId: student()?.id }">
-              Cấp thẻ KTX
-            </a>
+          @if (isAdmin) {
+            @if (cardId(); as id) {
+              <a class="button-link" [routerLink]="['/admin/cards', id]">Thẻ KTX</a>
+            } @else {
+              <a class="button-link" routerLink="/admin/cards/issue" [queryParams]="{ studentId: student()?.id }">
+                Cấp thẻ KTX
+              </a>
+            }
           }
           <button type="button" class="primary" (click)="editing.set(true)"><app-icon name="edit" />Sửa hồ sơ</button>
         }
@@ -59,6 +71,12 @@ const CARD_TERMINATED = 3;
                 <span class="chip" [class.ok]="account() && !account()?.disabled" [class.warn]="account()?.disabled">
                   {{ accountStatus() }}
                 </span>
+                <span class="chip" [class.ok]="cardTone() === 'ok'" [class.warn]="cardTone() === 'warn'">
+                  Thẻ: {{ cardLabel() }}
+                </span>
+                @if (card()) {
+                  <span class="chip" [class.ok]="presence() === 'inside'">{{ presenceLabel() }}</span>
+                }
               </div>
             </div>
             <div class="profile-aside">
@@ -67,9 +85,8 @@ const CARD_TERMINATED = 3;
             </div>
           </div>
 
-          <app-student-overview [student]="s">
-            <section account class="card">
-              <h2>Tài khoản đăng nhập</h2>
+          <app-student-overview [student]="s" [withAccount]="isAdmin">
+            <div account>
               @if (issued(); as issued) {
                 <app-temp-password [issued]="issued" (closed)="clearIssued()" />
               }
@@ -87,7 +104,7 @@ const CARD_TERMINATED = 3;
                   </button>
                 </div>
               }
-            </section>
+            </div>
           </app-student-overview>
         }
       </main>
@@ -112,13 +129,28 @@ export class StudentDetailPage {
 
   private readonly api = inject(AdminApi);
   private readonly toast = inject(ToastService);
+  /** Tài khoản đăng nhập và cấp thẻ chỉ dành cho quản trị. */
+  protected readonly isAdmin = inject(AuthService).role() === 'ADMIN';
   private readonly overview = viewChild(StudentOverview);
 
   protected readonly date = viDate;
   protected readonly student = signal<Student | null>(null);
   protected readonly account = signal<UserSummary | null>(null);
-  /** Mã thẻ KTX đang dùng của sinh viên, null khi chưa có. */
-  protected readonly cardId = signal<string | null>(null);
+  /** Thẻ KTX của sinh viên: thẻ đang dùng, không có thì thẻ đã hủy mới nhất, null khi chưa từng có. */
+  protected readonly card = signal<Card | null>(null);
+  /** Mã thẻ đang dùng, null khi chưa có hoặc đã hủy hết. */
+  protected readonly cardId = computed(() => {
+    const card = this.card();
+    return card && card.state !== CARD_TERMINATED ? card.cardId : null;
+  });
+  private readonly cardStatus = computed(() =>
+    cardStatusOf(this.card(), this.student()?.contractEnd ?? ''),
+  );
+  protected readonly cardLabel = computed(() => CARD_STATUS_LABELS[this.cardStatus()]);
+  protected readonly cardTone = computed(() => cardStatusTone(this.cardStatus()));
+  /** Vị trí theo lượt quẹt cổng gần nhất của thẻ. */
+  protected readonly presence = signal<Presence>('unknown');
+  protected readonly presenceLabel = computed(() => PRESENCE_LABELS[this.presence()]);
   protected readonly editing = signal(false);
   protected readonly printing = signal(false);
   protected readonly residency = signal(false);
@@ -185,7 +217,7 @@ export class StudentDetailPage {
 
   protected async reloadAccount(): Promise<void> {
     const student = this.student();
-    if (!student) {
+    if (!student || !this.isAdmin) {
       return;
     }
     try {
@@ -195,14 +227,20 @@ export class StudentDetailPage {
     }
   }
 
+  private async latestPresence(cardId: string): Promise<Presence> {
+    const page = await this.api.get<Page<{ direction: number }>>(`/api/access-logs?cardId=${cardId}&size=1`);
+    return presenceOf(page.items[0]?.direction);
+  }
+
   private async reloadCard(): Promise<void> {
     const student = this.student();
     if (!student) {
       return;
     }
     try {
-      const cards = await this.api.list<Card>('/api/cards');
-      this.cardId.set(cards.find((card) => card.studentId === student.id && card.state !== CARD_TERMINATED)?.cardId ?? null);
+      const card = pickCard(await this.api.list<Card>(`/api/cards?studentId=${student.id}`));
+      this.card.set(card);
+      this.presence.set(card ? await this.latestPresence(card.cardId) : 'unknown');
     } catch (error) {
       this.toast.error(errorMessage(error));
     }
@@ -213,7 +251,8 @@ export class StudentDetailPage {
     // Mật khẩu tạm và tài khoản của hồ sơ trước không được hiện ở hồ sơ khác.
     this.issued.set(null);
     this.account.set(null);
-    this.cardId.set(null);
+    this.card.set(null);
+    this.presence.set('unknown');
     this.editing.set(false);
     this.printing.set(false);
     this.residency.set(false);

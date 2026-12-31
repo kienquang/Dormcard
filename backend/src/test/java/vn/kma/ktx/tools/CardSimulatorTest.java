@@ -202,6 +202,17 @@ class CardSimulatorTest {
     @TestConfiguration
     static class Stores {
         @Bean
+        vn.kma.ktx.gateway.TestReader testReader() {
+            return new vn.kma.ktx.gateway.TestReader();
+        }
+
+        @Bean
+        @Primary
+        vn.kma.ktx.gateway.PcscHost testCardHost(vn.kma.ktx.gateway.TestReader reader) {
+            return reader.host();
+        }
+
+        @Bean
         @Primary
         InMemoryAuthStores.Users userStore() {
             return new InMemoryAuthStores.Users();
@@ -363,6 +374,14 @@ class CardSimulatorTest {
     @Autowired
     private vn.kma.ktx.simulator.SimulatorService simulatorService;
 
+    @Autowired
+    private vn.kma.ktx.gateway.TestReader reader;
+
+    @org.junit.jupiter.api.BeforeEach
+    void insertBlankCard() {
+        reader.insertBlankCard();
+    }
+
     @Test
     void should_restore_simulated_cards_with_balance_pin_and_profile_after_a_restart() throws Exception {
         String token = adminToken();
@@ -398,7 +417,7 @@ class CardSimulatorTest {
         assertTrue(post(base + "/pin", "{\"newPin\":\"111111\"}", token).startsWith("{\"ok\":true"));
         assertTrue(post(base + "/pin", "{\"newPin\":\"abc\"}", token).contains("VALIDATION"));
         assertTrue(post(base + "/profile/write", "{}", token).startsWith("{\"ok\":true"));
-        assertTrue(post(base + "/profile/read", "{}", token).contains("\"studentCode\":\"SV1\""));
+        assertEquals("SV1", simulatorService.readProfile(id).studentCode());
         assertTrue(post("/api/reader/cards/ZZ/topup", "{\"amount\":1}", token).contains("VALIDATION"));
         assertFalse(post(base + "/topup", "{\"amount\":1}", null).contains("\"ok\""));
 
@@ -413,8 +432,12 @@ class CardSimulatorTest {
         simulatorService.reload();
         assertArrayEquals(photo, getPhoto(base, token).body());
         assertTrue(postPhoto(base, new byte[4097], token).contains("INVALID_PHOTO"));
-        assertTrue(post(base + "/terminate", "{}", token).contains("\"state\":null"));
+        String terminated = post(base + "/terminate", "{}", token);
+        assertTrue(terminated.contains("\"state\":null") && terminated.contains("ghi trạng thái hủy"), terminated);
         assertTrue(simulatorService.states().isEmpty());
+        // Chip da biet minh bi huy, khong chi may chu.
+        String again = post("/api/reader/issue", "{\"studentId\":1}", token);
+        assertTrue(again.contains("READER_CARD_NOT_BLANK") && again.contains("thẻ đã hủy"), again);
     }
 
     @Test
@@ -437,6 +460,12 @@ class CardSimulatorTest {
         assertTrue(post(base + "/gate", "{\"direction\":1}", token).startsWith("{\"ok\":true"));
         assertTrue(post(base + "/pay-invoice", "{}", token).contains("SIM_NO_INVOICE"));
         assertTrue(post(base + "/terminate", "{}", token).contains("\"state\":null"));
+    }
+
+    private String get(String path, String token) throws Exception {
+        HttpRequest request = HttpRequest.newBuilder(URI.create("http://localhost:" + port + path))
+                .header("Authorization", "Bearer " + token).GET().build();
+        return HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString()).body();
     }
 
     @Autowired
@@ -470,8 +499,15 @@ class CardSimulatorTest {
 
         assertEquals("", post("/api/cards/" + oldId + "/balance-transfer", "{}", token));
         assertTrue(post("/api/cards/" + oldId + "/balance-transfer", "{}", token).contains("ALREADY_TRANSFERRED"));
+        // Thẻ cũ đã được cá thể hóa nên không phát hành đè được; phải đổi sang thẻ trắng.
+        assertTrue(post("/api/reader/issue", "{\"studentId\":1}", token).contains("READER_CARD_NOT_BLANK"));
+        reader.insertBlankCard();
         assertTrue(post("/api/reader/issue", "{\"studentId\":1}", token).startsWith("{\"ok\":true"));
-        String base = "/api/reader/cards/" + simulatorService.states().get(0).cardId();
+        String newId = simulatorService.states().get(0).cardId();
+        // Cung sinh vien thi giu phan dau cua ma, chi tang lan cap.
+        assertEquals(oldId.substring(0, 12), newId.substring(0, 12));
+        assertEquals(Integer.parseInt(oldId.substring(12), 16) + 1, Integer.parseInt(newId.substring(12), 16));
+        String base = "/api/reader/cards/" + newId;
         String scanned = post(base + "/scan", "{\"pin\":\"123456\"}", token);
 
         assertTrue(scanned.contains("\"appliedTopup\":70000") && scanned.contains("\"chipBalance\":70000"), scanned);

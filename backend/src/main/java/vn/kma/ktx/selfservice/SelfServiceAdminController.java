@@ -32,23 +32,27 @@ class SelfServiceAdminController {
     }
 
     @GetMapping("/support-requests")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     List<SupportRequest> requests() {
         return service.requests(null);
     }
 
     @PostMapping("/support-requests/{id}/decision")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void decide(@AuthenticationPrincipal Jwt token, @PathVariable long id, @Valid @RequestBody Decision decision) {
         service.decide(token.getSubject(), id, decision.approve(), decision.response());
     }
 
     @PostMapping("/support-requests/{id}/complete")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void complete(@AuthenticationPrincipal Jwt token, @PathVariable long id) {
         service.complete(token.getSubject(), id);
     }
 
     @GetMapping("/topup-orders")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     List<TopupOrder> orders() {
         return service.orders(null);
     }

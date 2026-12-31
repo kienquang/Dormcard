@@ -4,6 +4,7 @@ import { ColDef } from 'ag-grid-community';
 import { firstValueFrom } from 'rxjs';
 
 import { errorMessage } from '../../core/error-messages';
+import { Room } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { PageHeader } from '../../layout/page-header';
 import { FilterBar } from '../../shared/filter/filter-bar';
@@ -14,6 +15,8 @@ import { Row } from '../../shared/grid/grid-columns';
 import { tableColumns } from '../../shared/grid/table-columns';
 import { Icon } from '../../shared/ui/icon';
 import { SearchBox } from '../../shared/ui/search-box';
+import { RoomAssignModal } from '../rooms/room-assign-modal';
+import { RoomAutoAssignModal } from '../rooms/room-auto-assign-modal';
 import { CatalogConfig } from './catalog';
 import { CatalogModal } from './catalog-modal';
 
@@ -25,10 +28,13 @@ interface OpenItem {
 /** Màn danh mục (tòa, phòng, thiết bị, công tơ, đơn giá); tiêu đề, API, cột và trường nhập lấy từ data của route. */
 @Component({
   selector: 'app-catalog-page',
-  imports: [PageHeader, AppGrid, Icon, SearchBox, FilterBar, CatalogModal],
+  imports: [PageHeader, AppGrid, Icon, SearchBox, FilterBar, CatalogModal, RoomAssignModal, RoomAutoAssignModal],
   template: `
     <div class="page">
       <app-page-header [title]="title()">
+        @if (config().assignStudents) {
+          <button type="button" (click)="assigning.set('auto')">Xếp phòng tự động</button>
+        }
         <button type="button" (click)="load()"><app-icon name="reload" />Tải lại</button>
         <button type="button" class="primary" (click)="open(null)"><app-icon name="add" />Thêm mới</button>
       </app-page-header>
@@ -47,6 +53,13 @@ interface OpenItem {
         </div>
       </main>
     </div>
+    @if (assigning(); as target) {
+      @if (target === 'auto') {
+        <app-room-auto-assign-modal (closed)="endAssign($event)" />
+      } @else {
+        <app-room-assign-modal [room]="target" (closed)="endAssign($event)" />
+      }
+    }
     @if (opened(); as opened) {
       <app-catalog-modal
         [config]="config()"
@@ -70,10 +83,18 @@ export class CatalogPage implements OnInit {
   private readonly toast = inject(ToastService);
   protected readonly rows = signal<Row[]>([]);
   protected readonly opened = signal<OpenItem | null>(null);
+  /** Hộp xếp phòng đang mở: 'auto' là tự động, một phòng là chọn tay sinh viên cho phòng đó. */
+  protected readonly assigning = signal<Room | 'auto' | null>(null);
   protected readonly tableDefs = computed(() => {
     const view: RowAction = { icon: 'view', label: 'Xem', run: (row) => this.open(row, true) };
     const edit: RowAction = { icon: 'edit', label: 'Sửa', run: (row) => this.open(row) };
-    return tableColumns(this.columns(), this.config().editable === false ? [view] : [view, edit]);
+    const assign: RowAction = {
+      icon: 'add',
+      label: 'Xếp sinh viên vào phòng',
+      run: (row) => this.assigning.set(row as unknown as Room),
+    };
+    const actions = this.config().editable === false ? [view] : [view, edit];
+    return tableColumns(this.columns(), this.config().assignStudents ? [...actions, assign] : actions);
   });
   protected readonly values = signal<FilterValues>({});
   protected readonly visible = computed(() => applyFilters(this.rows(), this.filters(), this.values()));
@@ -97,6 +118,13 @@ export class CatalogPage implements OnInit {
 
   protected close(): void {
     this.opened.set(null);
+  }
+
+  protected endAssign(assigned: number): void {
+    this.assigning.set(null);
+    if (assigned > 0) {
+      void this.load();
+    }
   }
 
   protected onSaved(): void {

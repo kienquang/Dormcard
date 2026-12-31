@@ -1,6 +1,5 @@
 import {
   ALERT_KIND_LABELS,
-  CARD_STATE_LABELS,
   DIRECTION_LABELS,
   METER_KIND_LABELS,
   ROLE_LABELS,
@@ -11,6 +10,7 @@ import {
 import { FilterDef, isoDay } from '../../shared/filter/filters';
 import { viPeriod } from '../../shared/format';
 import { Row } from '../../shared/grid/grid-columns';
+import { CARD_STATUS_LABELS, PRESENCE_LABELS } from '../students/student-cards';
 
 /** Bộ lọc của từng màn danh sách. */
 const MILLIS = 1000;
@@ -32,12 +32,19 @@ const period = (key: string, label: string): FilterDef => ({
   value: (row) => (row[key] ? String(row[key]) : null),
 });
 
-const choice = (key: string, label: string, value: (row: Row) => string, labels: Record<string, string>): FilterDef => ({
+const choice = (
+  key: string,
+  label: string,
+  value: (row: Row) => string,
+  labels: Record<string, string>,
+  listAll = false,
+): FilterDef => ({
   kind: 'select',
   key,
   label,
   value,
   labels,
+  listAll,
 });
 
 const yesNo = (key: string, label: string, yes: string, no: string): FilterDef =>
@@ -66,6 +73,9 @@ export const STUDENT_FILTERS: FilterDef[] = [
     valid: 'Còn hạn',
     expired: 'Hết hạn',
   }),
+  choice('cardStatus', 'Trạng thái thẻ', (row) => String(row['cardStatus']), CARD_STATUS_LABELS, true),
+  choice('presence', 'Vị trí', (row) => String(row['presence']), PRESENCE_LABELS, true),
+  yesNo('needsReconciliation', 'Đối soát thẻ', 'Cần đối soát', 'Không'),
 ];
 
 export const ROOM_FILTERS: FilterDef[] = [
@@ -80,12 +90,6 @@ export const USER_FILTERS: FilterDef[] = [
   pick('role', 'Vai trò', ROLE_LABELS),
   yesNo('disabled', 'Trạng thái', 'Đã khóa', 'Đang hoạt động'),
   yesNo('mustChangePassword', 'Mật khẩu', 'Chưa đổi mật khẩu tạm', 'Đã đặt riêng'),
-];
-
-export const CARD_FILTERS: FilterDef[] = [
-  pick('state', 'Trạng thái', CARD_STATE_LABELS),
-  yesNo('blacklisted', 'Blacklist', 'Đang bị chặn', 'Không'),
-  yesNo('needsReconciliation', 'Đối soát', 'Cần đối soát', 'Không'),
 ];
 
 export const TERMINAL_FILTERS: FilterDef[] = [

@@ -1,3 +1,4 @@
+import { DatePipe } from '@angular/common';
 import { Component, computed, input, signal } from '@angular/core';
 
 import { METER_KIND_LABELS } from '../../core/labels';
@@ -25,16 +26,27 @@ export function paymentHint(card: Card | undefined, total: number): string {
   return `Số dư thẻ ${formatMoney(card.balance)}, đủ để đóng tất cả.`;
 }
 
+export interface PaymentNotice {
+  period: string;
+  sentAt: string;
+}
+
 /** Thông báo đóng tiền trên cổng sinh viên: các khoản chưa thu, cách tính và cách đóng. */
 @Component({
   selector: 'app-unpaid-notice',
-  imports: [MoneyPipe, ReceiptModal],
+  imports: [DatePipe, MoneyPipe, ReceiptModal],
   template: `
     <section class="card notice" role="status">
       <h2>Thông báo đóng tiền</h2>
       <p class="notice-total">
         Bạn có <b>{{ ordered().length }}</b> khoản chưa đóng, tổng cộng <strong>{{ total() | money }}</strong>
       </p>
+      @for (sent of sentNotices(); track sent.period) {
+        <p>
+          Ban quản lý đã gửi <b>phiếu báo thu kỳ {{ period(sent.period) }}</b> lúc
+          {{ sent.sentAt | date: 'HH:mm dd/MM/yyyy' }}.
+        </p>
+      }
       <div>
         @for (invoice of ordered(); track invoice.id) {
           <div class="notice-item">
@@ -66,6 +78,7 @@ export function paymentHint(card: Card | undefined, total: number): string {
 export class UnpaidNotice {
   readonly invoices = input.required<Invoice[]>();
   readonly card = input<Card | undefined>();
+  readonly notices = input<PaymentNotice[]>([]);
 
   protected readonly kindLabels = METER_KIND_LABELS;
   protected readonly period = viPeriod;
@@ -80,6 +93,10 @@ export class UnpaidNotice {
       .sort((a, b) => a.period.localeCompare(b.period)),
   );
   protected readonly total = computed(() => unpaidTotal(this.ordered()));
+  /** Phiếu báo của kỳ đã đóng đủ thì không cần nhắc nữa. */
+  protected readonly sentNotices = computed(() =>
+    this.notices().filter((notice) => this.ordered().some((invoice) => invoice.period === notice.period)),
+  );
   protected readonly hint = computed(() => paymentHint(this.card(), this.total()));
 
   protected open(invoice: Invoice): void {

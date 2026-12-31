@@ -23,6 +23,8 @@ export interface CatalogConfig {
   fields: CatalogField[];
   /** false: chỉ thêm và xem, backend không có API sửa. */
   editable?: boolean;
+  /** Màn phòng: cho xếp sinh viên chưa có phòng vào phòng, bằng tay hoặc tự động. */
+  assignStudents?: boolean;
 }
 
 export const BUILDING_CATALOG: CatalogConfig = {
@@ -35,6 +37,7 @@ export const BUILDING_CATALOG: CatalogConfig = {
 
 export const ROOM_CATALOG: CatalogConfig = {
   itemName: 'phòng',
+  assignStudents: true,
   fields: [
     {
       key: 'buildingId',

@@ -20,6 +20,7 @@ const MESSAGES: Record<string, string> = {
   CARD_NOT_TERMINATED: 'Phải hủy hẳn thẻ cũ trước khi chuyển số dư',
   NEEDS_RECONCILIATION: 'Thẻ cũ đang cần đối soát nên chưa chuyển được',
   NO_BALANCE: 'Thẻ cũ không còn số dư',
+  NOTHING_TO_NOTIFY: 'Không có sinh viên nào còn nợ kỳ này',
   ALREADY_TRANSFERRED: 'Số dư của thẻ này đã được chuyển',
   ALREADY_IN_ROOM: 'Sinh viên đang ở một phòng, hãy dùng chuyển phòng',
   NOT_IN_ROOM: 'Sinh viên chưa được xếp phòng',

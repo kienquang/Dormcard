@@ -19,7 +19,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequestMapping("/api/students")
-@PreAuthorize("hasRole('ADMIN')")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
 class StudentController {
     private final StudentService students;
 
@@ -30,8 +30,9 @@ class StudentController {
     @GetMapping
     StudentPage list(@RequestParam(required = false) String q,
             @RequestParam(defaultValue = "0") @Min(0) int page,
+            @RequestParam(defaultValue = "false") boolean unhoused,
             @RequestParam(defaultValue = "20") @Min(1) @Max(100) int size) {
-        return students.search(q, page, size);
+        return unhoused ? students.searchUnhoused(q, page, size) : students.search(q, page, size);
     }
 
     @GetMapping("/{id}")

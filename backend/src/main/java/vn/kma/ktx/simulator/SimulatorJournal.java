@@ -16,21 +16,18 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
 
 /**
- * Nhat ky cac thao tac lam doi trang thai the gia (moi dong mot JSON), de dung lai the sau khi khoi dong lai may chu.
- * Khoa the cua jCardSim sinh co dinh nen chay lai dung cac thao tac theo thu tu se cho ra dung trang thai cu (so du, counter,
- * PIN, ho so). Chi dung cho che do gia lap: file chua PIN moi cua the gia, khong dung cho the that. Bo trong
- * ktx.simulator.journal-file de tat.
+ * Nhat ky the da phat hanh (moi dong mot JSON) de may chu nho chu the va PIN sau khi khoi dong lai; du lieu khac nam
+ * tren the. File chua PIN, chi dung khi thu va demo. Bo trong ktx.simulator.journal-file de tat.
  */
 @Component
 @ConditionalOnProperty(name = "ktx.simulator.enabled", havingValue = "true")
 class SimulatorJournal {
     private static final Logger LOG = LoggerFactory.getLogger(SimulatorJournal.class);
 
-    /** op: NEW, PROFILE, TOPUP, PAY, WRONG_PIN, CHANGE_PIN, UNBLOCK, DESTROY. */
-    record Entry(String card, String op, Long studentId, Long amount, Integer service, Long timestamp, String text,
-            List<String> values) {
+    /** op: NEW (kem studentId), CHANGE_PIN, UNBLOCK (text la PIN moi), DESTROY. */
+    record Entry(String card, String op, Long studentId, String text) {
         static Entry of(String card, String op) {
-            return new Entry(card, op, null, null, null, null, null, null);
+            return new Entry(card, op, null, null);
         }
     }
 

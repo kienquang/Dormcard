@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import vn.kma.ktx.audit.AuditTrail;
 import vn.kma.ktx.crypto.CardKeys;
+import vn.kma.ktx.student.Student;
 import vn.kma.ktx.student.StudentRepository;
 import vn.kma.ktx.web.ApiException;
 import vn.kma.ktx.web.Hex;
@@ -45,6 +46,28 @@ public class CardService {
 
     public Card require(byte[] cardId) {
         return cards.find(cardId).orElseThrow(CardService::notFound);
+    }
+
+    /**
+     * Ma cho lan phat hanh ke tiep cua sinh vien. Dang co the trang do dang (bi dut giua chung) thi dung lai ma cua no;
+     * khong thi lay lan cap = so the da cap + 1, bo qua ma da bi dung.
+     */
+    public byte[] nextCardId(long studentId) {
+        Student student = students.findById(studentId).orElseThrow(
+                () -> new ApiException(HttpStatus.NOT_FOUND, "STUDENT_NOT_FOUND", "Không tìm thấy sinh viên"));
+        List<Card> issued = cards.list(studentId);
+        for (Card card : issued) {
+            if (card.state() == Card.BLANK) {
+                return Hex.cardId(card.cardId());
+            }
+        }
+        for (int sequence = issued.size() + 1; sequence <= CardIds.MAX_SEQUENCE; sequence++) {
+            byte[] id = CardIds.of(student.studentCode(), sequence);
+            if (cards.find(id).isEmpty()) {
+                return id;
+            }
+        }
+        throw rejected("CARD_ID_EXHAUSTED", "Sinh viên đã dùng hết số lần cấp thẻ");
     }
 
     /** Goi lai voi dung the chua kich hoat cua cung sinh vien thi tra lai khoa, de phat hanh lai khi bi dut giua chung. */

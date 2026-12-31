@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 
 import { AdminApi } from '../../core/admin.api';
+import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-messages';
 import { MoneyPipe } from '../../core/money.pipe';
 import { NotificationsService } from '../../core/notifications.service';
@@ -51,7 +52,7 @@ type Tab = 'orders' | 'requests';
                   {{ order.amount | money }} · {{ orderLabels[order.status] }} ·
                   {{ order.createdAt | date: 'dd/MM/yyyy HH:mm' }}
                 </span>
-                @if (order.status === 'WAITING_PAYMENT') {
+                @if (isAdmin && order.status === 'WAITING_PAYMENT') {
                   <span class="toolbar">
                     <button type="button" class="primary" [disabled]="busy()" (click)="confirmPayment(order)">
                       Đã nhận tiền
@@ -115,6 +116,8 @@ export class RequestsPage implements OnInit {
   private readonly toast = inject(ToastService);
   private readonly route = inject(ActivatedRoute);
   private readonly notifications = inject(NotificationsService);
+  /** Xác nhận tiền nạp chỉ dành cho quản trị; quản lý KTX chỉ xem lệnh nạp. */
+  protected readonly isAdmin = inject(AuthService).role() === 'ADMIN';
 
   protected readonly orderLabels = ORDER_STATUS_LABELS;
   protected readonly typeLabels = REQUEST_TYPE_LABELS;

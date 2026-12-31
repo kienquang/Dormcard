@@ -46,6 +46,7 @@ class ReportController {
     }
 
     @GetMapping("/summary")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     SummaryRepository.Summary summary() {
         LocalDate firstOfMonth = LocalDate.now(clock.withZone(AccessService.LOCAL_ZONE)).withDayOfMonth(1);
         return summaries.summary(epochOf(firstOfMonth));

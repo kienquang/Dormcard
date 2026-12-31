@@ -1,6 +1,7 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 
 import { AdminApi } from '../../core/admin.api';
+import { AuthService } from '../../core/auth.service';
 import { errorMessage } from '../../core/error-messages';
 import { Card, Page } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
@@ -30,10 +31,14 @@ const DEFAULT_REPORT_DAYS = 30;
       [(values)]="values"
       (reload)="load()"
     >
-      <button screen-action type="button" class="primary" (click)="exportXlsx()">Xuất Excel</button>
-      <p screen-note class="hint">
-        Xuất Excel lấy mọi giao dịch từ {{ date(range().from) }} đến {{ date(range().to) }} (chỉ theo ngày, không theo bộ lọc khác).
-      </p>
+      @if (isAdmin) {
+        <button screen-action type="button" class="primary" (click)="exportXlsx()">Xuất Excel</button>
+      }
+      @if (isAdmin) {
+        <p screen-note class="hint">
+          Xuất Excel lấy mọi giao dịch từ {{ date(range().from) }} đến {{ date(range().to) }} (chỉ theo ngày, không theo bộ lọc khác).
+        </p>
+      }
     </app-list-screen>
     @if (receipt(); as receipt) {
       <app-receipt-modal [receipt]="receipt" (closed)="closeReceipt()" />
@@ -43,6 +48,8 @@ const DEFAULT_REPORT_DAYS = 30;
 export class TransactionsPage implements OnInit {
   private readonly api = inject(AdminApi);
   private readonly toast = inject(ToastService);
+  /** Báo cáo Excel chỉ dành cho quản trị. */
+  protected readonly isAdmin = inject(AuthService).role() === 'ADMIN';
 
   protected readonly columns = tableColumns(TRANSACTION_COLUMNS, [
     { icon: 'view', label: 'In biên lai', run: (row) => void this.showReceipt(row as unknown as PaidTransaction) },

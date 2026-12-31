@@ -30,7 +30,7 @@
             <artifactId>card-core</artifactId>
             <version>1.0-SNAPSHOT</version>
         </dependency>
-        <!-- Applet DormCard that (../DormCard) chay tren jCardSim cho the gia lap -->
+        <!-- Applet DormCard (../DormCard) chay tren jCardSim: du lieu demo, cong cu gia-lap-the va kiem thu -->
         <dependency>
             <groupId>vn.dormcard</groupId>
             <artifactId>dorm-applet</artifactId>

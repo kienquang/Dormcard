@@ -96,7 +96,7 @@ public class CardSimulator {
         JsonNode cashierUser = createStaff("sim-thu-" + suffix, "CASHIER");
         cashierUserId = cashierUser.path("user").path("id").asLong();
         cashier = activate(cashierUser);
-        JsonNode guardUser = createStaff("sim-cong-" + suffix, "GUARD");
+        JsonNode guardUser = createStaff("sim-cong-" + suffix, "MANAGER");
         guardUserId = guardUser.path("user").path("id").asLong();
         guard = activate(guardUser);
         gateId = terminal(1, GATE_ID, "Cổng giả lập");

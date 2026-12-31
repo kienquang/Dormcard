@@ -35,8 +35,10 @@ ktx:
   # Man "Gia lap the" tren web. Chi bat khi thu hoac demo: quan tri co the tu nap tien vao the gia.
   simulator:
     enabled: ${KTX_SIMULATOR:false}
-    # Nhat ky thao tac the gia de dung lai the sau khi khoi dong lai may chu (file chua PIN cua the gia; bo trong de tat).
-    journal-file: ${KTX_SIM_JOURNAL:data/simulated-cards.jsonl}
+    # The lam viec qua dau doc PC/SC co ten bat dau bang chuoi nay (vi du dau doc ao cua Oracle).
+    pcsc-reader: ${KTX_PCSC_READER:Oracle Java Card PCSC Reader}
+    # Nho chu the va PIN cua the da phat hanh sau khi khoi dong lai may chu (file chua PIN; bo trong de tat).
+    journal-file: ${KTX_SIM_JOURNAL:data/pcsc-cards.jsonl}
   # Nap du lieu demo MOT LAN luc khoi dong. Du lieu khong xoa duoc qua web: nen dung database rieng.
   demo:
     seed: ${KTX_DEMO_SEED:false}

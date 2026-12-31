@@ -5,6 +5,7 @@ import { AdminApi } from '../../core/admin.api';
 import { errorMessage } from '../../core/error-messages';
 import { Card, Student } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
+import { writeChipPhoto } from '../../shared/card/chip-photo';
 import { toCardPhoto } from '../../shared/card/photo';
 import { StudentCard } from '../../shared/card/student-card';
 
@@ -25,7 +26,7 @@ import { StudentCard } from '../../shared/card/student-card';
           <button type="button" class="primary" (click)="print()">In thẻ</button>
         </div>
         <p class="hint">
-          Ảnh được cắt giữa theo tỉ lệ 3:4. Khi in, chọn tỉ lệ 100% (Actual size) và bật "Background graphics" để giữ màu.
+          Ảnh được cắt giữa theo tỉ lệ 3:4 và tự ghi xuống thẻ KTX của sinh viên. Khi in, chọn tỉ lệ 100% (Actual size) và bật "Background graphics" để giữ màu.
         </p>
         @if (!cardId()) {
           <p class="hint">Sinh viên chưa có thẻ nên mặt sau chưa có mã thẻ.</p>
@@ -66,9 +67,24 @@ export class CardPrint implements OnInit {
       const photo = await toCardPhoto(file);
       await this.api.savePhoto(this.student().id, photo);
       this.showPhoto(photo);
-      this.toast.show('Đã lưu ảnh thẻ');
+      await this.writeToCard(photo);
     } catch (error) {
       this.toast.error(error instanceof HttpErrorResponse ? errorMessage(error) : 'Không đọc được tệp ảnh này');
+    }
+  }
+
+  /** Ảnh đã lưu vào hồ sơ; thẻ chưa nhận được thì màn Quẹt thẻ sẽ ghi sau. */
+  private async writeToCard(photo: Blob): Promise<void> {
+    const cardId = this.cardId();
+    if (!cardId) {
+      this.toast.show('Đã lưu ảnh. Ảnh sẽ được ghi xuống thẻ khi cấp thẻ.');
+      return;
+    }
+    const written = await writeChipPhoto(this.api, cardId, photo).catch(() => null);
+    if (written?.ok) {
+      this.toast.show('Đã lưu ảnh và ghi xuống thẻ');
+    } else {
+      this.toast.show('Đã lưu ảnh. Thẻ chưa nhận được, ảnh sẽ được ghi ở lần quẹt thẻ.');
     }
   }
 

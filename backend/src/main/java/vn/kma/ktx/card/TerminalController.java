@@ -51,7 +51,7 @@ class TerminalController {
     }
 
     @GetMapping
-    @PreAuthorize("hasAnyRole('ADMIN', 'GUARD', 'CASHIER')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CASHIER')")
     List<TerminalRepository.Terminal> list() {
         return terminals.list();
     }
@@ -73,12 +73,12 @@ class TerminalController {
         return terminal;
     }
 
-    /** Cap khoa thiet bi: bao ve chi nhan khoa cua thiet bi cong, thu ngan chi nhan khoa cua thiet bi thu phi. */
+    /** Cap khoa thiet bi: quan ly chi nhan khoa cua thiet bi cong, thu ngan chi nhan khoa cua thiet bi thu phi. */
     @PostMapping("/{terminalId}/key")
-    @PreAuthorize("hasAnyRole('GUARD', 'CASHIER')")
+    @PreAuthorize("hasAnyRole('MANAGER', 'CASHIER')")
     TerminalKeyResponse key(@AuthenticationPrincipal Jwt token, @PathVariable long terminalId) {
         String role = token.getClaimAsString(TokenService.CLAIM_ROLE);
-        int expected = "GUARD".equals(role) ? TerminalRepository.GATE : TerminalRepository.CASHIER;
+        int expected = "MANAGER".equals(role) ? TerminalRepository.GATE : TerminalRepository.CASHIER;
         var terminal = terminals.find(terminalId).orElseThrow(
                 () -> new ApiException(HttpStatus.NOT_FOUND, "TERMINAL_NOT_FOUND", "Không tìm thấy thiết bị"));
         if (!terminal.is(expected)) {

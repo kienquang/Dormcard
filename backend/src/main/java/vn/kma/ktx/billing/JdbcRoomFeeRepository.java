@@ -46,10 +46,13 @@ class JdbcRoomFeeRepository implements RoomFeeRepository {
     @Override
     public List<Charge> charges(String firstDay) {
         return jdbc.sql("""
-                        SELECT s.id, f.monthly_fee FROM student s JOIN room_fee f ON f.room_id = s.room_id
+                        SELECT s.id, b.code + '-' + r.code AS room_code, f.monthly_fee
+                        FROM student s JOIN room_fee f ON f.room_id = s.room_id
+                        JOIN room r ON r.id = s.room_id JOIN building b ON b.id = r.building_id
                         WHERE s.contract_end >= ? ORDER BY s.id""")
                 .param(Date.valueOf(firstDay))
-                .query((rows, rowNumber) -> new Charge(rows.getLong("id"), rows.getLong("monthly_fee")))
+                .query((rows, rowNumber) -> new Charge(rows.getLong("id"), rows.getString("room_code"),
+                        rows.getLong("monthly_fee")))
                 .list();
     }
 }

@@ -24,12 +24,13 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 import vn.kma.ktx.audit.AuditTrail;
 import vn.kma.ktx.gateway.CardException;
+import vn.kma.ktx.gateway.CardUnreachableException;
 import vn.kma.ktx.gateway.SimulatedCard;
 import vn.kma.ktx.web.ApiException;
 
 /**
- * Đầu đọc thẻ mà màn Thẻ dùng để làm việc với chip: cấp thẻ, nạp tiền, đổi PIN, mở khóa PUK, ghi và đọc hồ sơ.
- * Màn hình chỉ biết "đầu đọc"; hiện tại đầu đọc là thẻ giả lập, sau này thay bằng PC/SC mà không đổi hợp đồng API.
+ * Đầu đọc thẻ mà màn Thẻ dùng để làm việc với chip: cấp thẻ, nạp tiền, đổi PIN, mở khóa PUK, ghi hồ sơ và ảnh, quẹt thẻ.
+ * Màn hình chỉ biết "đầu đọc"; đầu đọc là đầu đọc PC/SC cấu hình ở ktx.simulator.pcsc-reader.
  */
 @RestController
 @RequestMapping("/api/reader")
@@ -63,7 +64,11 @@ class CardReaderController {
     }
 
     /** Danh sách thẻ đang có trên đầu đọc, để màn Thẻ biết thẻ nào thao tác được. */
-    record Present(List<String> cardIds) {
+    record Present(List<String> cardIds, String reader) {
+    }
+
+    /** Đầu đọc đang giữ chip trắng hay chưa; code là mã lý do khi chưa. */
+    record BlankCheck(boolean blank, String code, String message) {
     }
 
     private final SimulatorService simulator;
@@ -78,7 +83,19 @@ class CardReaderController {
 
     @GetMapping
     Present present() {
-        return new Present(simulator.states().stream().map(SimulatorService.State::cardId).toList());
+        return new Present(simulator.states().stream().map(SimulatorService.State::cardId).toList(),
+                simulator.readerName());
+    }
+
+    /** Chỉ đọc, không đổi gì trên chip: dùng để biết đã đặt thẻ trắng vào đầu đọc chưa. */
+    @GetMapping("/blank")
+    BlankCheck blank() {
+        try {
+            simulator.requireBlankCard();
+            return new BlankCheck(true, null, null);
+        } catch (ApiException e) {
+            return new BlankCheck(false, e.code(), e.getMessage());
+        }
     }
 
     @GetMapping("/cards/{cardId}")
@@ -96,8 +113,15 @@ class CardReaderController {
         return attempt(() -> {
             String message = simulator.issue(token.getSubject(), request.studentId());
             List<SimulatorService.State> all = simulator.states();
-            return outcome(message, all.get(all.size() - 1), null);
+            return outcome(message, all.get(all.size() - 1));
         });
+    }
+
+    /** Ghi chip vao kho the (chua gan sinh vien); buoc gan lam o man Sinh vien. */
+    @PostMapping("/stock")
+    SimulatorController.Outcome issueStock(@AuthenticationPrincipal Jwt token) {
+        LOG.debug("Dau doc: ghi chip vao kho the");
+        return attempt(() -> outcome(simulator.issueStock(token.getSubject()), null));
     }
 
     @PostMapping("/cards/{cardId}/topup")
@@ -106,7 +130,7 @@ class CardReaderController {
         String id = requireCardId(cardId);
         LOG.debug("Dau doc: nap tien, cardId={}, amount={}", id, request.amount());
         return attempt(id, () -> outcome(simulator.topup(id, token.getSubject(), request.amount()),
-                simulator.state(id), null));
+                simulator.state(id)));
     }
 
     @PostMapping("/cards/{cardId}/pin")
@@ -149,13 +173,13 @@ class CardReaderController {
             @Valid @RequestBody GateRequest request) {
         String id = requireCardId(cardId);
         return attempt(id, () -> outcome(simulator.gate(id, token.getSubject(), request.direction(), false),
-                simulator.state(id), null));
+                simulator.state(id)));
     }
 
     @PostMapping("/cards/{cardId}/pay-invoice")
     SimulatorController.Outcome payInvoice(@AuthenticationPrincipal Jwt token, @PathVariable String cardId) {
         String id = requireCardId(cardId);
-        return attempt(id, () -> outcome(simulator.payInvoice(id, token.getSubject()), simulator.state(id), null));
+        return attempt(id, () -> outcome(simulator.payInvoice(id, token.getSubject()), simulator.state(id)));
     }
 
     /** Thu hồi thẻ: kết thúc thẻ trên máy chủ và bỏ thẻ khỏi đầu đọc để sinh viên nhận thẻ khác. */
@@ -163,7 +187,7 @@ class CardReaderController {
     SimulatorController.Outcome terminate(@AuthenticationPrincipal Jwt token, @PathVariable String cardId) {
         String id = requireCardId(cardId);
         LOG.debug("Dau doc: thu hoi the, cardId={}", id);
-        return attempt(id, () -> outcome(simulator.destroy(id, token.getSubject()), null, null));
+        return attempt(id, () -> outcome(simulator.destroy(id, token.getSubject()), null));
     }
 
     @PostMapping("/cards/{cardId}/profile/write")
@@ -196,22 +220,15 @@ class CardReaderController {
         return jpeg;
     }
 
-    @PostMapping("/cards/{cardId}/profile/read")
-    SimulatorController.Outcome readProfile(@PathVariable String cardId) {
-        String id = requireCardId(cardId);
-        return attempt(id, () -> outcome("Đã đọc hồ sơ từ thẻ", simulator.state(id), simulator.readProfile(id)));
-    }
-
     /** Ghi AuditLog sau khi chip đã nhận thay đổi, rồi trả trạng thái mới. Không ghi PIN hay nội dung ảnh. */
     private SimulatorController.Outcome changed(Jwt token, String cardId, String action, String message) {
         audit.record(token.getSubject(), action, "CARD", cardId, message);
         LOG.info("Dau doc: {} thanh cong, cardId={}, actor={}", action, cardId, token.getSubject());
-        return outcome(message, simulator.state(cardId), null);
+        return outcome(message, simulator.state(cardId));
     }
 
-    private static SimulatorController.Outcome outcome(String message, SimulatorService.State state,
-            SimulatedCard.Profile profile) {
-        return new SimulatorController.Outcome(true, null, message, state, profile);
+    private static SimulatorController.Outcome outcome(String message, SimulatorService.State state) {
+        return new SimulatorController.Outcome(true, null, message, state, null);
     }
 
     private SimulatorController.Outcome attempt(Supplier<SimulatorController.Outcome> action) {
@@ -229,6 +246,9 @@ class CardReaderController {
             String code = String.format("SW_%04X", e.statusWord());
             LOG.warn("The tu choi, cardId={}, code={}", cardId, code);
             return new SimulatorController.Outcome(false, code, e.getMessage(), stateOrNull(cardId), null);
+        } catch (CardUnreachableException e) {
+            LOG.warn("Mat ket noi voi the, cardId={}", cardId, e);
+            return new SimulatorController.Outcome(false, "READER_NOT_READY", e.getMessage(), null, null);
         }
     }
 

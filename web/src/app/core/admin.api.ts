@@ -2,7 +2,17 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 
-import { Building, CreatedUser, Page, Role, Room, Student, StudentInput, UserSummary } from './models';
+import {
+  Building,
+  CreatedUser,
+  Page,
+  Role,
+  Room,
+  SimulatorOutcome,
+  Student,
+  StudentInput,
+  UserSummary,
+} from './models';
 
 /** Số hồ sơ tối đa nạp một lần (giới hạn của API); nhiều hơn thì dùng ô tìm kiếm. */
 export const STUDENT_FETCH_SIZE = 100;
@@ -47,15 +57,16 @@ export class AdminApi {
     return firstValueFrom(this.http.put(`/api/students/${studentId}/photo`, photo, { headers }));
   }
 
+  /** Ghi ảnh đã thu nhỏ xuống chip của thẻ đang nằm trên đầu đọc. */
+  writeCardPhoto(cardId: string, chipPhoto: Blob): Promise<SimulatorOutcome> {
+    const headers = { 'Content-Type': 'image/jpeg' };
+    const url = `/api/reader/cards/${cardId}/photo`;
+    return firstValueFrom(this.http.post<SimulatorOutcome>(url, chipPhoto, { headers }));
+  }
+
   transactionReport(from: string, to: string): Promise<Blob> {
     const params = new HttpParams().set('from', from).set('to', to).set('format', 'xlsx');
     return firstValueFrom(this.http.get('/api/reports/transactions', { params, responseType: 'blob' }));
-  }
-
-  generateInvoices(period: string): Promise<{ created: number; skippedRooms: number }> {
-    return firstValueFrom(
-      this.http.post<{ created: number; skippedRooms: number }>('/api/invoices/generate', { period }),
-    );
   }
 
   students(query = ''): Promise<Page<Student>> {

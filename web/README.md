@@ -13,7 +13,7 @@ Tài khoản `STUDENT` vào `#/student`: xem hồ sơ, thẻ và số dư, giao 
 Mọi màn đều gọi backend thật; không còn dữ liệu mẫu.
 
 ## Cho P4 (màn thiết bị đầu cuối)
-Vai trò `GUARD` và `CASHIER` vào `#/terminal`. Thêm màn trong `src/app/features/terminal/` và khai báo route con ở `app.routes.ts` (nhánh `terminal`), thêm mục menu trong `layout/nav.ts`. Dùng `HttpClient` bình thường: token và làm mới phiên đã được gắn tự động.
+Vai trò `MANAGER` (quản lý KTX) và `CASHIER` (thu phí) dùng chung cây route `#/admin` với quản trị; menu và quyền vào từng màn đổi theo vai trò (`STAFF_AREA` trong `layout/nav.ts`, nhóm route theo `roleGuard` trong `app.routes.ts`). Máy chủ vẫn là nơi kiểm tra quyền thật ở từng API.
 
 ## Phiên đăng nhập
 Access token chỉ nằm trong bộ nhớ; token làm mới ở `sessionStorage`, dùng một lần. Nhân đôi thẻ trình duyệt sẽ chép token này, và dùng ở cả hai thẻ khiến backend coi là lộ token rồi đăng xuất mọi phiên.

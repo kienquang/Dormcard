@@ -19,6 +19,7 @@ import vn.kma.ktx.auth.AuthService;
 import vn.kma.ktx.billing.BillingRepository;
 import vn.kma.ktx.billing.InvoiceDetailRepository;
 import vn.kma.ktx.billing.InvoiceView;
+import vn.kma.ktx.billing.NoticeRepository;
 import vn.kma.ktx.card.BlacklistService;
 import vn.kma.ktx.card.Card;
 import vn.kma.ktx.card.CardService;
@@ -44,10 +45,12 @@ class MeController {
     private final BlacklistService blacklist;
     private final PhotoService photos;
     private final InvoiceDetailRepository invoiceDetails;
+    private final NoticeRepository notices;
 
     MeController(AuthService auth, StudentService students, CardService cards, LedgerRepository ledger,
             AccessRepository access, BillingRepository billing, BlacklistService blacklist,
-            PhotoService photos, InvoiceDetailRepository invoiceDetails) {
+            PhotoService photos, InvoiceDetailRepository invoiceDetails,
+            NoticeRepository notices) {
         this.auth = auth;
         this.students = students;
         this.cards = cards;
@@ -57,6 +60,7 @@ class MeController {
         this.blacklist = blacklist;
         this.photos = photos;
         this.invoiceDetails = invoiceDetails;
+        this.notices = notices;
     }
 
     @GetMapping("/profile")
@@ -92,6 +96,11 @@ class MeController {
     List<InvoiceView> invoices(@AuthenticationPrincipal Jwt token) {
         long studentId = studentId(token);
         return InvoiceView.of(billing.invoices(null, false, studentId), invoiceDetails.find(studentId));
+    }
+
+    @GetMapping("/notices")
+    List<NoticeRepository.Notice> myNotices(@AuthenticationPrincipal Jwt token) {
+        return notices.byStudent(studentId(token));
     }
 
     @PostMapping("/cards/{cardId}/report-lost")

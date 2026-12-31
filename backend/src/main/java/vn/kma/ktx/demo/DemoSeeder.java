@@ -1,6 +1,5 @@
 package vn.kma.ktx.demo;
 
-import java.security.SecureRandom;
 import java.security.interfaces.RSAPublicKey;
 import java.time.Clock;
 import java.time.LocalDate;
@@ -150,8 +149,7 @@ public class DemoSeeder implements ApplicationRunner {
     }
 
     private DemoCard issue(String actor, long studentId) {
-        byte[] id = new byte[8];
-        new SecureRandom().nextBytes(id);
+        byte[] id = cards.nextCardId(studentId);
         CardService.IssuanceKeys issued = cards.startIssuance(actor, studentId, id);
         SimulatedCard card = new SimulatedCard(id, PIN,
                 (RSAPublicKey) CardKeys.publicKey(Hex.bytes(issued.issuerModulus()), Hex.bytes(issued.issuerExponent())),

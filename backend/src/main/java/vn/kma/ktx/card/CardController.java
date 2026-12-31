@@ -53,11 +53,13 @@ class CardController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CASHIER')")
     List<Card.View> list(@RequestParam(required = false) Long studentId) {
         return cards.list(studentId);
     }
 
     @GetMapping("/{cardId}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER', 'CASHIER')")
     Card.View get(@PathVariable String cardId) {
         return cards.require(Hex.cardId(cardId)).view();
     }

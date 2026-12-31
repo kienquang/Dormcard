@@ -7,6 +7,7 @@ import dorm.card.CardCommandException;
 import dorm.card.CardGateway;
 import dorm.card.CardGateway.AccessPolicy;
 import dorm.card.CardGateway.TerminalRole;
+import dorm.card.CardTransport;
 import dorm.card.JCardSimTransport;
 import dorm.card.StatusWords;
 import java.nio.charset.StandardCharsets;
@@ -17,9 +18,9 @@ import javax.smartcardio.CardException;
 import vn.kma.ktx.receipt.Receipt;
 
 /**
- * The gia chay applet DormCard that (da them lenh cua P2) tren jCardSim, di qua Card Gateway cua P2: PIN, doi PIN,
- * PUK, ho so luu tren the, xac thuc thiet bi, nap, tra, bien nhan ky RSA-2048. The that chi khac o transport
- * (PcscCardTransport). Loi the nem {@link vn.kma.ktx.gateway.CardException} kem ma SW.
+ * The chay applet DormCard that (da them lenh cua P2), di qua Card Gateway cua P2: PIN, doi PIN, PUK, ho so luu tren
+ * the, xac thuc thiet bi, nap, tra, bien nhan ky RSA-2048. Man the lam viec voi the trong dau doc PC/SC; du lieu demo
+ * va cong cu dong lenh dung chip jCardSim trong bo nho. Loi the nem {@link vn.kma.ktx.gateway.CardException} kem ma SW.
  */
 public final class SimulatedCard {
     /** Ma truong ho so trong applet: 1 ma SV, 2 ho ten, 3 ngay sinh, 4 lop, 5 phong, 6 het hop dong (ngay ddMMyyyy). */
@@ -43,30 +44,61 @@ public final class SimulatedCard {
     private static final int FIRST_FIELD = 1;
 
     private final CardGateway gateway;
+    private final String endpoint;
     private final byte[] cardId;
     private final byte[] adminKey;
-    private final byte[] publicModulus;
+    private byte[] publicModulus;
     private char[] pin;
 
-    /** adminKey va terminalMaster 16 byte do may chu cap khi phat hanh; issuer dung de xac minh token nap. */
+    private SimulatedCard(CardTransport transport, String endpoint, byte[] cardId, String pin, byte[] adminKey) {
+        this.gateway = new CardGateway(transport);
+        this.endpoint = endpoint;
+        this.cardId = cardId.clone();
+        this.adminKey = adminKey.clone();
+        this.pin = pin.toCharArray();
+    }
+
+    /** Tao chip jCardSim moi va phat hanh. adminKey va terminalMaster 16 byte; issuer dung de xac minh token nap. */
     public SimulatedCard(byte[] cardId, String pin, RSAPublicKey issuer, byte[] adminKey, byte[] terminalMaster) {
+        this(newJCardSim(), ENDPOINT, cardId, pin, adminKey);
+        personalize(issuer, terminalMaster);
+    }
+
+    /** Phat hanh the trang dang nam o endpoint. */
+    public static SimulatedCard personalizeOn(CardTransport transport, String endpoint, byte[] cardId, String pin,
+            RSAPublicKey issuer, byte[] adminKey, byte[] terminalMaster) {
+        SimulatedCard card = new SimulatedCard(transport, endpoint, cardId, pin, adminKey);
+        card.personalize(issuer, terminalMaster);
+        return card;
+    }
+
+    /** The da phat hanh tu truoc: khong gui lenh nao cho toi khi co thao tac. */
+    public static SimulatedCard attach(CardTransport transport, String endpoint, byte[] cardId, String pin,
+            byte[] adminKey) {
+        return new SimulatedCard(transport, endpoint, cardId, pin, adminKey);
+    }
+
+    private static CardTransport newJCardSim() {
         CardSimulator simulator = new CardSimulator();
         byte[] parameters = {0, 0, 0};
         simulator.installApplet(AIDUtil.create(APPLET_AID), DormApplet.class, parameters, (short) 0,
                 (byte) parameters.length);
-        this.gateway = new CardGateway(new JCardSimTransport(simulator));
-        this.cardId = cardId.clone();
-        this.adminKey = adminKey.clone();
-        this.pin = pin.toCharArray();
+        return new JCardSimTransport(simulator);
+    }
+
+    private void personalize(RSAPublicKey issuer, byte[] terminalMaster) {
         AccessPolicy open = new AccessPolicy(Instant.now().getEpochSecond() + ACCESS_VALID_SECONDS, 0, 0);
-        this.publicModulus = run(session -> {
-            session.personalize(cardId, this.pin, PUK.toCharArray(), adminKey, terminalMaster, issuer, open);
+        publicModulus = run(session -> {
+            session.personalize(cardId, pin, PUK.toCharArray(), adminKey, terminalMaster, issuer, open);
             return modulusOf(session.publicKey());
         });
     }
 
     /** Modulus RSA-2048 cua the (256 byte). */
     public byte[] publicKeyModulus() {
+        if (publicModulus == null) {
+            publicModulus = run(session -> modulusOf(session.publicKey()));
+        }
         return publicModulus.clone();
     }
 
@@ -132,11 +164,6 @@ public final class SimulatedCard {
         });
     }
 
-    /** Nhap dung PIN hien tai (dung khi dung lai the tu nhat ky): bo dem nhap sai ve toi da. */
-    public void verifyCurrentPin() {
-        verifyPin(new String(pin));
-    }
-
     /** Ho so dung nhu se nam tren the: moi truong bi cat theo gioi han byte cua applet. */
     public static Profile asStored(Profile profile) {
         String[] values = {profile.studentCode(), profile.fullName(), profile.dateOfBirth(), profile.className(),
@@ -176,6 +203,15 @@ public final class SimulatedCard {
             for (int i = 0; i < values.length; i++) {
                 session.setField(FIRST_FIELD + i, fit(values[i], FIELD_LIMITS[i]));
             }
+            return null;
+        });
+    }
+
+    /** Ghi trang thai huy xuong chip; sau lenh nay the khong dung lai duoc. */
+    public void terminate() {
+        run(session -> {
+            session.authenticateAdmin(adminKey);
+            session.terminate();
             return null;
         });
     }
@@ -221,11 +257,11 @@ public final class SimulatedCard {
 
     private <T> T run(CardGateway.SessionWork<T> work) {
         try {
-            return gateway.withSession(ENDPOINT, work);
+            return gateway.withSession(endpoint, work);
         } catch (CardCommandException e) {
             throw new vn.kma.ktx.gateway.CardException(e.statusWord());
         } catch (CardException e) {
-            throw new IllegalStateException("Lỗi giao tiếp với thẻ giả lập", e);
+            throw new CardUnreachableException("Lỗi giao tiếp với thẻ", e);
         }
     }
 

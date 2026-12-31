@@ -26,6 +26,19 @@ class JdbcAccessRepository implements AccessRepository {
     }
 
     @Override
+    public List<Presence> latestPerCard() {
+        return jdbc.sql("""
+                        SELECT card_id, direction, card_timestamp FROM (
+                            SELECT card_id, direction, card_timestamp,
+                                   ROW_NUMBER() OVER (PARTITION BY card_id ORDER BY card_timestamp DESC, id DESC) AS rn
+                            FROM access_log) latest
+                        WHERE rn = 1""")
+                .query((rows, rowNumber) -> new Presence(Hex.of(rows.getBytes("card_id")), rows.getInt("direction"),
+                        rows.getLong("card_timestamp")))
+                .list();
+    }
+
+    @Override
     public PageResult<Event> page(byte[] cardId, Long studentId, boolean violationOnly, int page, int size) {
         StringBuilder where = new StringBuilder(" WHERE 1 = 1");
         List<Object> params = new ArrayList<>();

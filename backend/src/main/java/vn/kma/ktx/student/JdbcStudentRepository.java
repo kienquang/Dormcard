@@ -3,6 +3,7 @@ package vn.kma.ktx.student;
 import java.sql.Date;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.OptionalInt;
@@ -34,6 +35,18 @@ class JdbcStudentRepository implements StudentRepository {
                 .params(pattern, pattern, pattern).query(Long.class).single();
         List<Student> items = jdbc.sql(SELECT + MATCHES + " ORDER BY s.student_code OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")
                 .params(pattern, pattern, pattern, (long) page * size, size)
+                .query(JdbcStudentRepository::map).list();
+        return new StudentPage(items, total);
+    }
+
+    @Override
+    public StudentPage searchUnhoused(String query, LocalDate notBefore, int page, int size) {
+        String pattern = "%" + escapeLike(query) + "%";
+        String where = MATCHES + " AND s.room_id IS NULL AND s.contract_end >= ?";
+        long total = jdbc.sql("SELECT COUNT(*) FROM student s" + where)
+                .params(pattern, pattern, pattern, notBefore).query(Long.class).single();
+        List<Student> items = jdbc.sql(SELECT + where + " ORDER BY s.student_code OFFSET ? ROWS FETCH NEXT ? ROWS ONLY")
+                .params(pattern, pattern, pattern, notBefore, (long) page * size, size)
                 .query(JdbcStudentRepository::map).list();
         return new StudentPage(items, total);
     }

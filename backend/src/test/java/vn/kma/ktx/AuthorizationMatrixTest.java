@@ -60,6 +60,7 @@ class AuthorizationMatrixTest {
     @MockitoBean private vn.kma.ktx.student.PhotoService photos;
     @MockitoBean private DormitoryService dormitory;
     @MockitoBean private CardService cards;
+    @MockitoBean private vn.kma.ktx.card.CardStockService cardStock;
     @MockitoBean private BlacklistService blacklist;
     @MockitoBean private TerminalRepository terminals;
     @MockitoBean private CardKeys keys;
@@ -76,6 +77,9 @@ class AuthorizationMatrixTest {
     @MockitoBean private AuditReader auditReader;
     @MockitoBean private AuditChain auditChain;
     @MockitoBean private vn.kma.ktx.billing.RoomFeeService roomFees;
+    @MockitoBean private vn.kma.ktx.billing.PeriodBillingService periodBilling;
+    @MockitoBean private vn.kma.ktx.billing.NoticeService noticeService;
+    @MockitoBean private vn.kma.ktx.billing.NoticeRepository noticeStore;
     @MockitoBean private vn.kma.ktx.billing.InvoiceDetailRepository invoiceDetails;
     @MockitoBean private vn.kma.ktx.residency.ResidencyService residency;
     @MockitoBean private vn.kma.ktx.wallet.AlertService alerts;
@@ -89,7 +93,7 @@ class AuthorizationMatrixTest {
     static Stream<Arguments> endpoints() {
         Role admin = Role.ADMIN;
         Role student = Role.STUDENT;
-        Role guard = Role.GUARD;
+        Role manager = Role.MANAGER;
         Role cashier = Role.CASHIER;
         String studentBody = "{\"studentCode\":\"SV1\",\"fullName\":\"A\",\"dateOfBirth\":\"2004-01-01\","
                 + "\"contractEnd\":\"2027-01-01\"}";
@@ -102,65 +106,73 @@ class AuthorizationMatrixTest {
                 + "\"gateId\":1}";
         return Stream.of(
                 endpoint("POST", "/api/cards/" + CARD.substring(0, 16) + "/balance-transfer", "{}", admin),
-                endpoint("GET", "/api/support-requests", null, admin),
-                endpoint("GET", "/api/topup-orders", null, admin),
+                endpoint("GET", "/api/support-requests", null, admin, manager),
+                endpoint("GET", "/api/topup-orders", null, admin, manager),
                 endpoint("POST", "/api/topup-orders/1/confirm", "{}", admin),
-                endpoint("POST", "/api/support-requests/1/decision", "{\"approve\":true}", admin),
+                endpoint("POST", "/api/support-requests/1/decision", "{\"approve\":true}", admin, manager),
                 endpoint("GET", "/api/me/topup-orders", null, student),
                 endpoint("POST", "/api/me/requests", "{\"type\":\"OTHER\",\"note\":\"x\"}", student),
                 endpoint("GET", "/api/users", null, admin),
-                endpoint("POST", "/api/users", "{\"username\":\"abc\",\"role\":\"GUARD\"}", admin),
+                endpoint("POST", "/api/users", "{\"username\":\"abc\",\"role\":\"MANAGER\"}", admin),
                 endpoint("PATCH", "/api/users/2", "{\"disabled\":true}", admin),
-                endpoint("GET", "/api/students", null, admin),
-                endpoint("GET", "/api/students/1", null, admin),
-                endpoint("POST", "/api/students", studentBody, admin),
-                endpoint("PUT", "/api/students/1", studentBody, admin),
-                endpoint("GET", "/api/students/1/photo", null, admin),
+                endpoint("GET", "/api/students", null, admin, manager),
+                endpoint("GET", "/api/students/1", null, admin, manager),
+                endpoint("POST", "/api/students", studentBody, admin, manager),
+                endpoint("PUT", "/api/students/1", studentBody, admin, manager),
+                endpoint("GET", "/api/students/1/photo", null, admin, manager),
                 endpoint("GET", "/api/me/photo", null, student),
-                endpoint("GET", "/api/buildings", null, admin),
-                endpoint("POST", "/api/buildings", building, admin),
-                endpoint("PUT", "/api/buildings/1", building, admin),
-                endpoint("GET", "/api/rooms", null, admin),
-                endpoint("POST", "/api/rooms", room, admin),
-                endpoint("PUT", "/api/rooms/1", room, admin),
-                endpoint("GET", "/api/cards", null, admin),
-                endpoint("GET", "/api/cards/" + CARD, null, admin),
+                endpoint("GET", "/api/buildings", null, admin, manager),
+                endpoint("POST", "/api/buildings", building, admin, manager),
+                endpoint("PUT", "/api/buildings/1", building, admin, manager),
+                endpoint("GET", "/api/rooms", null, admin, manager, cashier),
+                endpoint("POST", "/api/rooms", room, admin, manager),
+                endpoint("PUT", "/api/rooms/1", room, admin, manager),
+                endpoint("GET", "/api/cards", null, admin, manager, cashier),
+                endpoint("GET", "/api/card-stock", null, admin),
+                endpoint("POST", "/api/card-stock/assign", "{\"studentIds\":[1]}", admin),
+                endpoint("GET", "/api/cards/" + CARD, null, admin, manager, cashier),
                 endpoint("POST", "/api/cards/issuance", "{\"studentId\":1,\"cardId\":\"" + CARD + "\"}", admin),
                 endpoint("POST", "/api/cards/" + CARD + "/certificate",
                         "{\"modulus\":\"" + SIGNATURE + "\",\"exponent\":\"010001\"}", admin),
                 endpoint("PUT", "/api/cards/" + CARD + "/state", "{\"state\":2}", admin),
                 endpoint("POST", "/api/cards/" + CARD + "/admin-auth", challenge, admin),
-                endpoint("GET", "/api/terminals", null, admin, guard, cashier),
+                endpoint("GET", "/api/terminals", null, admin, manager, cashier),
                 endpoint("POST", "/api/terminals", "{\"terminalId\":1,\"type\":1,\"name\":\"c\"}", admin),
-                endpoint("POST", "/api/terminals/1/key", null, guard, cashier),
+                endpoint("POST", "/api/terminals/1/key", null, manager, cashier),
                 endpoint("POST", "/api/cards/" + CARD + "/topup-tokens", "{\"amount\":1000,\"terminalId\":1}", cashier),
                 endpoint("POST", "/api/transactions", receipt, cashier),
-                endpoint("GET", "/api/transactions", null, admin, cashier),
-                endpoint("GET", "/api/security-alerts", null, admin),
-                endpoint("GET", "/api/gate/cards/" + CARD, null, guard),
-                endpoint("POST", "/api/access-logs", event, guard),
-                endpoint("GET", "/api/access-logs", null, admin, guard),
+                endpoint("GET", "/api/transactions", null, admin, manager, cashier),
+                endpoint("GET", "/api/security-alerts", null, admin, manager),
+                endpoint("GET", "/api/gate/cards/" + CARD, null, manager),
+                endpoint("POST", "/api/access-logs", event, manager),
+                endpoint("GET", "/api/access-logs", null, admin, manager),
+                endpoint("GET", "/api/access-logs/presence", null, admin, manager),
                 endpoint("GET", "/api/meter-readings", null, admin, cashier),
                 endpoint("POST", "/api/meter-readings",
                         "{\"roomId\":1,\"kind\":\"WATER\",\"period\":\"2026-11\",\"reading\":1}", admin, cashier),
                 endpoint("GET", "/api/tariffs", null, admin, cashier),
                 endpoint("POST", "/api/tariffs",
                         "{\"kind\":\"WATER\",\"unitPrice\":1,\"validFrom\":\"2026-11\"}", admin),
-                endpoint("GET", "/api/invoices", null, admin, cashier),
+                endpoint("GET", "/api/invoices", null, admin, manager, cashier),
                 endpoint("POST", "/api/invoices/generate", "{\"period\":\"2026-11\"}", admin),
                 endpoint("GET", "/api/blacklist", null, admin),
                 endpoint("POST", "/api/blacklist", "{\"cardId\":\"" + CARD + "\",\"reason\":\"x\"}", admin),
                 endpoint("DELETE", "/api/blacklist/" + CARD, null, admin),
+                endpoint("GET", "/api/billing-periods/preview?period=2026-12", null, admin),
+                endpoint("POST", "/api/billing-periods/generate", "{\"period\":\"2026-12\"}", admin),
+                endpoint("GET", "/api/billing-periods/notices?period=2026-12", null, admin),
+                endpoint("POST", "/api/billing-periods/notices", "{\"period\":\"2026-12\",\"studentIds\":[1]}", admin),
+                endpoint("GET", "/api/me/notices", null, student),
                 endpoint("GET", "/api/room-fees", null, admin),
                 endpoint("PUT", "/api/room-fees/1", "{\"monthlyFee\":1000}", admin),
                 endpoint("POST", "/api/room-fees/generate", "{\"period\":\"2026-12\"}", admin),
-                endpoint("GET", "/api/students/1/residency", null, admin),
-                endpoint("POST", "/api/students/1/residency", "{\"type\":\"CHECK_OUT\"}", admin),
-                endpoint("POST", "/api/security-alerts/1/resolve", "{\"note\":\"x\"}", admin),
+                endpoint("GET", "/api/students/1/residency", null, admin, manager),
+                endpoint("POST", "/api/students/1/residency", "{\"type\":\"CHECK_OUT\"}", admin, manager),
+                endpoint("POST", "/api/security-alerts/1/resolve", "{\"note\":\"x\"}", admin, manager),
                 endpoint("GET", "/api/reports/monthly?period=2026-12", null, admin),
                 endpoint("GET", "/api/audit-logs", null, admin),
                 endpoint("GET", "/api/audit-logs/verification", null, admin),
-                endpoint("GET", "/api/reports/summary", null, admin),
+                endpoint("GET", "/api/reports/summary", null, admin, manager),
                 endpoint("GET", "/api/reports/transactions?from=2026-11-01&to=2026-11-30&format=xlsx", null, admin),
                 endpoint("GET", "/api/me/profile", null, student),
                 endpoint("GET", "/api/me/cards", null, student),

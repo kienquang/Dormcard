@@ -1,4 +1,4 @@
-import { ColDef, ValueFormatterParams } from 'ag-grid-community';
+import { ColDef, ICellRendererParams, ValueFormatterParams } from 'ag-grid-community';
 
 import { labelOf } from '../../core/labels';
 import { formatMoney } from '../../core/money.pipe';
@@ -51,7 +51,21 @@ export function labelColumn(
   toneOf?: (code: string) => Tone,
 ): ColDef<Row> {
   const column = formatted(field, headerName, (value) => labelOf(labels, String(value)));
-  return toneOf ? { ...column, cellClass: (params) => `status-cell ${toneOf(String(params.value))}` } : column;
+  if (!toneOf) {
+    return column;
+  }
+  return {
+    ...column,
+    cellRenderer: (params: ICellRendererParams<Row>) => {
+      if (params.value === null || params.value === undefined) {
+        return '';
+      }
+      const pill = document.createElement('span');
+      pill.className = `status-pill ${toneOf(String(params.value))}`;
+      pill.textContent = params.valueFormatted ?? '';
+      return pill;
+    },
+  };
 }
 
 export function yesNoColumn(field: string, headerName: string, yes = 'Có', no = 'Không'): ColDef<Row> {

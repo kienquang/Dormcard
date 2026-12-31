@@ -14,14 +14,23 @@ const INDEX_COLUMN: ColDef<Row> = {
   filter: false,
 };
 
+/** Mỗi nút biểu tượng chiếm ~36px cộng khoảng cách; cột đủ rộng để không nút nào bị che. */
+const ACTION_BUTTON_WIDTH = 42;
+const ACTION_PADDING = 24;
+const MIN_ACTION_WIDTH = 120;
+
 function actionColumn(actions: RowAction[]): ColDef<Row> {
+  const width = Math.max(MIN_ACTION_WIDTH, ACTION_PADDING + actions.length * ACTION_BUTTON_WIDTH);
   return {
     headerName: 'Thao tác',
     cellRenderer: ActionCell,
     cellRendererParams: { actions },
-    width: 120,
-    minWidth: 120,
+    width,
+    minWidth: width,
     flex: 0,
+    // Ghim phải để nút thao tác luôn thấy khi bảng cuộn ngang.
+    pinned: 'right',
+    lockPinned: true,
     sortable: false,
     filter: false,
   };

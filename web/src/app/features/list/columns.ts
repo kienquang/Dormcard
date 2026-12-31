@@ -3,7 +3,6 @@ import { Invoice, invoiceFormula } from '../finance/invoice-formula';
 
 import {
   ALERT_KIND_LABELS,
-  CARD_STATE_LABELS,
   DIRECTION_LABELS,
   METER_KIND_LABELS,
   ROLE_LABELS,
@@ -22,6 +21,7 @@ import {
   textColumn,
   yesNoColumn,
 } from '../../shared/grid/grid-columns';
+import { CARD_STATUS_LABELS, PRESENCE_LABELS, cardStatusTone, presenceTone } from '../students/student-cards';
 
 export const STUDENT_COLUMNS: ColDef<Row>[] = [
   textColumn('studentCode', 'Mã SV'),
@@ -31,6 +31,11 @@ export const STUDENT_COLUMNS: ColDef<Row>[] = [
   textColumn('buildingCode', 'Tòa'),
   textColumn('roomCode', 'Phòng'),
   dateColumn('contractEnd', 'Hạn hợp đồng'),
+  textColumn('cardId', 'Mã thẻ', { minWidth: 170 }),
+  labelColumn('cardStatus', 'Trạng thái thẻ', CARD_STATUS_LABELS, cardStatusTone),
+  labelColumn('presence', 'Vị trí', PRESENCE_LABELS, presenceTone),
+  epochColumn('presenceAt', 'Quẹt cổng gần nhất'),
+  moneyColumn('cardBalance', 'Số dư thẻ'),
 ];
 
 export const BUILDING_COLUMNS: ColDef<Row>[] = [textColumn('code', 'Mã tòa'), textColumn('name', 'Tên tòa')];
@@ -49,16 +54,6 @@ export const USER_COLUMNS: ColDef<Row>[] = [
   textColumn('fullName', 'Họ tên', { minWidth: 180 }),
   yesNoColumn('mustChangePassword', 'Mật khẩu', 'Chưa đổi mật khẩu tạm', 'Đã đặt riêng'),
   yesNoColumn('disabled', 'Trạng thái', 'Đã khóa', 'Đang hoạt động'),
-];
-
-export const CARD_COLUMNS: ColDef<Row>[] = [
-  textColumn('cardId', 'Mã thẻ', { minWidth: 170 }),
-  textColumn('studentCode', 'Mã SV'),
-  textColumn('fullName', 'Họ tên', { minWidth: 170 }),
-  labelColumn('state', 'Trạng thái', CARD_STATE_LABELS, (code) => (code === '1' ? 'ok' : code === '2' ? 'warn' : 'off')),
-  moneyColumn('balance', 'Số dư'),
-  textColumn('lastCounter', 'Counter'),
-  yesNoColumn('blacklisted', 'Blacklist'),
 ];
 
 export const TERMINAL_COLUMNS: ColDef<Row>[] = [

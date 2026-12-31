@@ -4,8 +4,14 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, NavigationEnd, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 
+import { AuthService } from '../core/auth.service';
 import { LayoutService } from './layout.service';
 import { NavEntry, groupOf, isGroup } from './nav';
+
+interface ShellArea {
+  brand: string;
+  nav: NavEntry[];
+}
 
 /** Khung chung: menu trái và vùng nội dung; tên khu vực và menu lấy từ data của route. */
 @Component({
@@ -65,8 +71,9 @@ import { NavEntry, groupOf, isGroup } from './nav';
 })
 export class Shell {
   protected readonly layout = inject(LayoutService);
-  protected readonly brand: string = inject(ActivatedRoute).snapshot.data['brand'];
-  protected readonly nav: NavEntry[] = inject(ActivatedRoute).snapshot.data['nav'];
+  private readonly area: ShellArea = this.areaOfRole();
+  protected readonly brand: string = this.area.brand;
+  protected readonly nav: NavEntry[] = this.area.nav;
   protected readonly isGroup = isGroup;
   protected readonly activeGroup = signal<string | undefined>(undefined);
   private readonly openGroups = signal<ReadonlySet<string>>(new Set());
@@ -83,6 +90,13 @@ export class Shell {
         this.reveal(event.urlAfterRedirects);
         this.layout.closeMobile();
       });
+  }
+
+  /** Route đặt sẵn brand và nav, hoặc byRole khi cùng một cây route phục vụ nhiều vai trò. */
+  private areaOfRole(): ShellArea {
+    const data = inject(ActivatedRoute).snapshot.data;
+    const role = inject(AuthService).role();
+    return (role && data['byRole']?.[role]) ?? data;
   }
 
   protected isOpen(label: string): boolean {

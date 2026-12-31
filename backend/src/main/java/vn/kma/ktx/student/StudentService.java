@@ -9,6 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import vn.kma.ktx.access.AccessService;
 import vn.kma.ktx.audit.AuditTrail;
 import vn.kma.ktx.web.ApiException;
 
@@ -33,6 +34,14 @@ public class StudentService {
     public StudentPage search(String query, int page, int size) {
         StudentPage result = students.search(query == null ? "" : query.trim(), page, size);
         LOG.debug("Tim sinh vien, page={}, size={}, total={}", page, size, result.total());
+        return result;
+    }
+
+    /** Sinh vien chua co phong va hop dong chua het han: nhung nguoi co the xep vao phong. */
+    public StudentPage searchUnhoused(String query, int page, int size) {
+        LocalDate today = LocalDate.now(clock.withZone(AccessService.LOCAL_ZONE));
+        StudentPage result = students.searchUnhoused(query == null ? "" : query.trim(), today, page, size);
+        LOG.debug("Tim sinh vien chua co phong, page={}, size={}, total={}", page, size, result.total());
         return result;
     }
 

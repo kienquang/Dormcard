@@ -15,6 +15,12 @@ public interface BillingRepository {
             long amount, Long paidTransactionId, boolean paid) {
     }
 
+    /** Sinh vien dang duoc xep phong. */
+    record Resident(long studentId, String studentCode, String fullName, String roomCode) {
+    }
+
+    List<Resident> residents();
+
     boolean roomExists(long roomId);
 
     /** period null thi lay moi ky. */

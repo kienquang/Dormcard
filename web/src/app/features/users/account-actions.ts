@@ -8,7 +8,7 @@ import { Role, UserSummary } from '../../core/models';
 import { ToastService } from '../../core/toast.service';
 import { IssuedPassword, TempPassword } from './temp-password';
 
-const STAFF_ROLES: Role[] = ['ADMIN', 'GUARD', 'CASHIER'];
+const STAFF_ROLES: Role[] = ['ADMIN', 'MANAGER', 'CASHIER'];
 
 /** Khóa, mở khóa, đặt lại mật khẩu và đổi vai trò của một tài khoản. */
 @Component({

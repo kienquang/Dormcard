@@ -145,8 +145,8 @@ function horizontalBarChart(data: object[], xKey: string, series: SeriesSpec[]):
         @if (summary(); as s) {
           <div class="kpi-grid dashboard-kpi">
             <a class="kpi link-card" routerLink="/admin/students"><span class="kpi-label">Sinh viên</span><strong>{{ s.students }}</strong></a>
-            <a class="kpi link-card ok" routerLink="/admin/cards"><span class="kpi-label">Thẻ đang hoạt động</span><strong>{{ s.activeCards }}</strong></a>
-            <a class="kpi link-card" routerLink="/admin/cards"><span class="kpi-label">Tổng số dư trên thẻ</span><strong>{{ s.totalBalance | money }}</strong></a>
+            <a class="kpi link-card ok" routerLink="/admin/students"><span class="kpi-label">Thẻ đang hoạt động</span><strong>{{ s.activeCards }}</strong></a>
+            <a class="kpi link-card" routerLink="/admin/students"><span class="kpi-label">Tổng số dư trên thẻ</span><strong>{{ s.totalBalance | money }}</strong></a>
             <a class="kpi link-card" routerLink="/admin/invoices"><span class="kpi-label">Khoản thu chưa thanh toán</span><strong>{{ s.unpaidInvoices }}</strong></a>
             <a class="kpi link-card warn" routerLink="/admin/access-logs"><span class="kpi-label">Vi phạm giới nghiêm trong tháng</span><strong>{{ s.curfewViolationsThisMonth }}</strong></a>
             <a class="kpi link-card warn" routerLink="/admin/alerts"><span class="kpi-label">Cảnh báo chưa xử lý</span><strong>{{ s.openAlerts }}</strong></a>

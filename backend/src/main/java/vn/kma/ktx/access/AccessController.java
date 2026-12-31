@@ -5,6 +5,9 @@ import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
+import java.util.List;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -23,6 +26,7 @@ import vn.kma.ktx.web.PageResult;
 @RestController
 @RequestMapping("/api")
 class AccessController {
+    private static final Logger LOG = LoggerFactory.getLogger(AccessController.class);
     private static final long MAX_UINT = 0xFFFF_FFFFL;
 
     record EventRequest(@NotNull @Pattern(regexp = Hex.CARD_ID) String cardId,
@@ -42,21 +46,29 @@ class AccessController {
     }
 
     @GetMapping("/gate/cards/{cardId}")
-    @PreAuthorize("hasRole('GUARD')")
+    @PreAuthorize("hasRole('MANAGER')")
     AccessService.GateCheck check(@PathVariable String cardId) {
         return service.check(Hex.cardId(cardId));
     }
 
     @PostMapping("/access-logs")
-    @PreAuthorize("hasRole('GUARD')")
+    @PreAuthorize("hasRole('MANAGER')")
     @ResponseStatus(HttpStatus.CREATED)
     void record(@AuthenticationPrincipal Jwt token, @Valid @RequestBody EventRequest request) {
         service.record(token.getSubject(), new AccessRepository.Event(request.cardId(), request.direction(),
                 request.result(), request.sequence(), request.timestamp(), request.gateId()));
     }
 
+    /** Luot quet moi nhat cua moi the, de biet sinh vien dang o trong hay ngoai ky tuc xa. */
+    @GetMapping("/access-logs/presence")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    List<AccessRepository.Presence> presence() {
+        LOG.debug("Doc trang thai vao ra moi nhat cua cac the");
+        return access.latestPerCard();
+    }
+
     @GetMapping("/access-logs")
-    @PreAuthorize("hasAnyRole('ADMIN', 'GUARD')")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
     PageResult<AccessRepository.Event> list(@RequestParam(required = false) String cardId,
             @RequestParam(required = false) Long studentId,
             @RequestParam(defaultValue = "false") boolean violationOnly,

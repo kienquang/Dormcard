@@ -3,7 +3,7 @@ import { Role } from './models';
 export const ROLE_LABELS: Record<Role, string> = {
   ADMIN: 'Quản trị',
   STUDENT: 'Sinh viên',
-  GUARD: 'Bảo vệ cổng',
+  MANAGER: 'Quản lý KTX',
   CASHIER: 'Thu phí',
 };
 

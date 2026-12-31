@@ -23,6 +23,17 @@ class JdbcBillingRepository implements BillingRepository {
     }
 
     @Override
+    public List<Resident> residents() {
+        return jdbc.sql("""
+                        SELECT s.id, s.student_code, s.full_name, b.code + '-' + r.code AS room_code
+                        FROM student s JOIN room r ON r.id = s.room_id JOIN building b ON b.id = r.building_id
+                        ORDER BY room_code, s.student_code""")
+                .query((rows, rowNumber) -> new Resident(rows.getLong("id"), rows.getString("student_code"),
+                        rows.getString("full_name"), rows.getString("room_code")))
+                .list();
+    }
+
+    @Override
     public boolean roomExists(long roomId) {
         return jdbc.sql("SELECT COUNT(*) FROM room WHERE id = ?").param(roomId).query(Integer.class).single() > 0;
     }

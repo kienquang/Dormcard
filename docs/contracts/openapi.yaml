@@ -10,7 +10,7 @@ info:
     - Số tiền là số nguyên đồng. Thời điểm trên thẻ (`timestamp`) là epoch giây UTC.
     - Lỗi trả về `{ "code": "...", "message": "..." }`; giao diện dịch theo `code`, không theo `message`.
     - Mọi API trừ đăng nhập và làm mới token cần header `Authorization: Bearer <accessToken>`.
-    - Vai trò: ADMIN, STUDENT, GUARD (bảo vệ cổng), CASHIER (thu phí). GUARD và CASHIER là đề xuất, chờ nhóm duyệt.
+    - Vai trò: ADMIN, STUDENT, MANAGER (quản lý KTX; cũng là vai trò của thiết bị cổng), CASHIER (thu phí).
 servers:
   - url: http://localhost:8080
 security:
@@ -395,7 +395,7 @@ paths:
       tags: [terminals]
       operationId: getTerminalKey
       description: >-
-        GUARD (cổng) hoặc CASHIER (thu phí). Cấp khóa riêng của thiết bị
+        MANAGER (cổng) hoặc CASHIER (thu phí). Cấp khóa riêng của thiết bị
         = HMAC-SHA256(termMaster, "DCK1" | role | terminalId). Thiết bị tự tính chứng minh cho từng thẻ (lệnh 62);
         backend không còn tính response thay thiết bị.
       parameters:
@@ -452,7 +452,7 @@ paths:
     get:
       tags: [access]
       operationId: gateCheck
-      description: GUARD. Cổng hỏi server trước khi cho thẻ ENTER hoặc EXIT.
+      description: MANAGER. Cổng hỏi server trước khi cho thẻ ENTER hoặc EXIT.
       parameters: [ { $ref: '#/components/parameters/CardId' } ]
       responses:
         '200': { description: Kết quả kiểm tra, content: { application/json: { schema: { $ref: '#/components/schemas/GateCheck' } } } }
@@ -472,7 +472,7 @@ paths:
     post:
       tags: [access]
       operationId: submitAccessEvent
-      description: GUARD. Sau ENTER/EXIT thành công. result 1 nghĩa là trong giờ giới nghiêm.
+      description: MANAGER. Sau ENTER/EXIT thành công. result 1 nghĩa là trong giờ giới nghiêm.
       requestBody:
         required: true
         content:
@@ -704,7 +704,7 @@ components:
     Money: { type: integer, format: int64, minimum: 0, maximum: 50000000 }
     Epoch: { type: integer, format: int64, minimum: 0, maximum: 4294967295 }
     Period: { type: string, pattern: '^[0-9]{4}-(0[1-9]|1[0-2])$', example: '2026-11' }
-    Role: { type: string, enum: [ADMIN, STUDENT, GUARD, CASHIER] }
+    Role: { type: string, enum: [ADMIN, STUDENT, MANAGER, CASHIER] }
     LoginRequest:
       type: object
       required: [username, password]

@@ -54,6 +54,8 @@ class DemoSeederTest {
         AuditTrail audit = mock(AuditTrail.class);
         StudentRepository studentStore = mock(StudentRepository.class);
         when(studentStore.existsById(anyLong())).thenReturn(true);
+        when(studentStore.findById(anyLong())).thenReturn(Optional.of(new Student(1, "DM1", "A",
+                LocalDate.of(2004, 1, 1), null, null, null, null, LocalDate.now().plusYears(1))));
         TerminalRepository terminals = mock(TerminalRepository.class);
         when(terminals.find(anyLong())).thenReturn(Optional.empty());
         when(terminals.find(900002L))

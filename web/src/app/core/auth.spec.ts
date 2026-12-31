@@ -117,13 +117,13 @@ describe('authentication', () => {
   it('should_allow_a_matching_role', () => {
     auth.user.set(user('CASHIER'));
 
-    expect(guard('GUARD', 'CASHIER')).toBeTrue();
+    expect(guard('MANAGER', 'CASHIER')).toBeTrue();
   });
 
   it('should_send_another_role_to_its_own_home', () => {
-    auth.user.set(user('GUARD'));
+    auth.user.set(user('MANAGER'));
 
-    expect(guard('ADMIN')).toBe('/terminal');
+    expect(guard('ADMIN')).toBe('/admin/dashboard');
   });
 
   it('should_force_password_change_before_entering', () => {

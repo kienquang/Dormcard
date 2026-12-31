@@ -44,6 +44,23 @@ class StudentServiceTest {
     }
 
     @Test
+    void should_list_only_students_without_a_room() {
+        service.create("admin", input("SV1", "A"));
+        service.create("admin", new StudentInput("SV2", "B", BIRTH, "CT7C", 1L, END));
+
+        List<String> codes = service.searchUnhoused("", 0, 20).items().stream().map(Student::studentCode).toList();
+
+        assertEquals(List.of("SV1"), codes);
+    }
+
+    @Test
+    void should_not_list_students_whose_contract_has_ended() {
+        service.create("admin", new StudentInput("SV1", "A", BIRTH, "CT7C", null, LocalDate.of(2026, 11, 24)));
+
+        assertEquals(0, service.searchUnhoused("", 0, 20).total());
+    }
+
+    @Test
     void should_reject_duplicate_code_ignoring_case() {
         service.create("admin", input("CT070322", "A"));
 

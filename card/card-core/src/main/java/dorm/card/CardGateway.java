@@ -210,6 +210,11 @@ public final class CardGateway {
             }
         }
 
+        /** Huy the vinh vien (lenh 80, P1 = 3); can xac thuc quan tri truoc. */
+        public void terminate() throws CardException {
+            command(SET_STATE, STATE_TERMINATED, 0, EMPTY, 0);
+        }
+
         /** Ghi mot truong ho so (ma 1..7). Truong 1, 3, 5, 6, 7 can xac thuc quan tri; truong 2, 4 can PIN. */
         public void setField(int code, byte[] value) throws CardException {
             if (value.length > FIELD_MAX_LENGTH) {

@@ -35,6 +35,8 @@ final class Protocol {
     static final int GET_CHALLENGE = 0x71;
     static final int AUTH_TERMINAL = 0x72;
     static final int PERSONALIZE = 0x70;
+    static final int SET_STATE = 0x80;
+    static final int STATE_TERMINATED = 3;
     static final int CARD_ID_LENGTH = 8;
     static final int TERMINAL_PROOF_LENGTH = 32;
     static final int TERMINAL_CHALLENGE_LENGTH = 16;

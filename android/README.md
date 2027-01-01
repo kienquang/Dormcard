@@ -1,4 +1,4 @@
-﻿# DormCard Android (Kotlin + Jetpack Compose)
+# DormCard Android (Kotlin + Jetpack Compose)
 
 Ứng dụng di động dành cho Sinh viên KTX trong hệ thống **Java Card Dormitory**, kết nối trực tiếp tới REST API của `Dormcard/backend` (`origin/main`, cổng `8081`, đường dẫn `/api/`).
 
@@ -14,12 +14,12 @@
 ## Cách mở & chạy bằng Android Studio
 1. Chạy `Dormcard/backend` trên máy tính (cổng `8081` theo `Dormcard/backend/application-local.yml`).
 2. Mở thư mục `android` bằng **Android Studio** và chờ Gradle Sync hoàn tất.
-3. Bấm **Run** trên Android Emulator (API 24+):
-   - Mặc định App trỏ tới `http://10.0.2.2:8081/api/` (trỏ về `http://localhost:8081/api/` của máy tính).
-   - Nếu chạy trên **điện thoại Android thật** qua USB: chạy `adb reverse tcp:8081 tcp:8081` và đổi server trên app thành `http://127.0.0.1:8081/api/` (hoặc qua Wi-Fi: `http://<IP-LAN-may-tinh>:8081/api/`).
+3. Chọn **Build Variant** phù hợp rồi bấm **Run**:
+   - **`emulatorDebug`** (mặc định cho Android Emulator): tự động trỏ `http://10.0.2.2:8081/api/`.
+   - **`deviceDebug`** (cho điện thoại Android thật): mặc định trỏ `http://127.0.0.1:8081/api/` (dùng cùng `adb reverse tcp:8081 tcp:8081`), hoặc truyền `-Pdormcard.deviceBaseUrl=http://<IP-LAN>:8081/api/` (hay đặt trong `gradle.properties`) khi chạy qua Wi-Fi.
 4. Đăng nhập bằng tài khoản **Sinh viên** (`ROLE_STUDENT`). Tài khoản quản trị/nhân viên sử dụng trên Web.
 
-## Chạy Unit Test
+## Chạy Unit Test & Build
 ```powershell
-.\gradlew.bat testDebugUnitTest
+.\gradlew.bat testEmulatorDebugUnitTest assembleEmulatorDebug assembleDeviceDebug
 ```

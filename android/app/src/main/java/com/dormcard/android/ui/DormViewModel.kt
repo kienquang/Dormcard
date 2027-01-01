@@ -4,6 +4,7 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.nfc.Tag
+import java.io.ByteArrayOutputStream
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.dormcard.android.data.AccessEventDto
@@ -113,6 +114,73 @@ class DormViewModel(application: Application) : AndroidViewModel(application) {
 
     fun selectCard(cardId: String) {
         _uiState.update { it.copy(selectedCardId = cardId, error = null, infoMessage = null) }
+    }
+
+    fun showInfo(message: String) {
+        _uiState.update { it.copy(infoMessage = message, error = null) }
+    }
+
+    fun syncProfileToNfcChip(cardId: String, pin: String) {
+        val tag = lastNfcTag
+        if (tag == null || !cardId.equals(lastNfcCardId, ignoreCase = true)) {
+            _uiState.update {
+                it.copy(error = "Hãy chạm thẻ NFC vào mặt lưng điện thoại trước khi đồng bộ.", infoMessage = null)
+            }
+            return
+        }
+        val profile = _uiState.value.profile
+        val bitmap = _uiState.value.photoBitmap
+        viewModelScope.launch {
+            _uiState.update { it.copy(isActionLoading = true, error = null, infoMessage = null) }
+            val nfcRes = withContext(Dispatchers.IO) {
+                val photoBytes = bitmap?.let { compressForChip(it) }
+                NfcCardClient.syncEditableProfileToChip(
+                    tag = tag,
+                    pin = pin,
+                    fullName = profile?.fullName,
+                    className = profile?.className,
+                    photoBytes = photoBytes
+                )
+            }
+            val snap = nfcRes.snapshot
+            val nfcBmp = nfcRes.profile?.photoBytes?.let { bytes ->
+                runCatching { BitmapFactory.decodeByteArray(bytes, 0, bytes.size) }.getOrNull()
+            }
+            _uiState.update { cur ->
+                val nextMap = if (snap != null) {
+                    val status = applet.applyExternalStatus(cardId, snap.state, snap.pinTries, snap.pukTries)
+                    cur.chipStatuses.toMutableMap().apply { put(cardId, status) }
+                } else cur.chipStatuses
+                val nextBalances = if (nfcRes.balance != null) {
+                    cur.nfcBalances.toMutableMap().apply { put(cardId, nfcRes.balance) }
+                } else cur.nfcBalances
+                val nextProfiles = if (nfcRes.profile != null) {
+                    cur.nfcProfiles.toMutableMap().apply { put(cardId, nfcRes.profile) }
+                } else cur.nfcProfiles
+                cur.copy(
+                    isActionLoading = false,
+                    chipStatuses = nextMap,
+                    nfcBalances = nextBalances,
+                    nfcProfiles = nextProfiles,
+                    nfcPhotoBitmap = nfcBmp ?: cur.nfcPhotoBitmap,
+                    infoMessage = if (nfcRes.ok) nfcRes.message else null,
+                    error = if (nfcRes.ok) null else nfcRes.message
+                )
+            }
+        }
+    }
+
+    private fun compressForChip(source: Bitmap): ByteArray? {
+        val scaled = Bitmap.createScaledBitmap(source, 96, 96, true)
+        var quality = 75
+        while (quality >= 20) {
+            val out = ByteArrayOutputStream()
+            scaled.compress(Bitmap.CompressFormat.JPEG, quality, out)
+            val bytes = out.toByteArray()
+            if (bytes.size <= NfcCardClient.PHOTO_MAX) return bytes
+            quality -= 15
+        }
+        return null
     }
 
     fun switchCard() {

@@ -1,6 +1,7 @@
 package com.dormcard.android.data
 
 import android.content.Context
+import com.dormcard.android.BuildConfig
 import com.google.gson.Gson
 
 /**
@@ -12,10 +13,7 @@ class TokenStore(context: Context) {
     private val gson = Gson()
 
     var baseUrl: String
-        get() {
-            val saved = prefs.getString(KEY_BASE_URL, DEFAULT_BASE_URL) ?: DEFAULT_BASE_URL
-            return if (saved.endsWith("/api/v1/") || saved == "http://10.0.2.2:8080/api/") DEFAULT_BASE_URL else saved
-        }
+        get() = DEFAULT_BASE_URL
         set(value) {
             val normalized = value.trim().let { if (it.endsWith("/")) it else "$it/" }
             prefs.edit().putString(KEY_BASE_URL, normalized).apply()
@@ -67,7 +65,9 @@ class TokenStore(context: Context) {
     fun hasSession(): Boolean = !accessToken.isNullOrBlank() && user != null
 
     companion object {
-        const val DEFAULT_BASE_URL = "http://10.0.2.2:8081/api/"
+        val DEFAULT_BASE_URL: String = BuildConfig.API_BASE_URL.let {
+            if (it.endsWith("/")) it else "$it/"
+        }
         private const val KEY_BASE_URL = "base_url"
         private const val KEY_ACCESS_TOKEN_ENC = "access_token_ks_enc"
         private const val KEY_REFRESH_TOKEN_ENC = "refresh_token_ks_enc"

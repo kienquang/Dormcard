@@ -109,6 +109,7 @@ class MainActivity : ComponentActivity() {
                             onSwitchCard = { vm.switchCard() },
                             onChangePin = { id, oldPin, newPin -> vm.changePin(id, oldPin, newPin) },
                             onUnblockPuk = { id, puk, newPin -> vm.unblockWithPuk(id, puk, newPin) },
+                            onSyncProfileToNfc = { id, pin -> vm.syncProfileToNfcChip(id, pin) },
                             onChangeAccountPassword = { oldPw, newPw -> vm.changeAccountPassword(oldPw, newPw) },
                             onReportLost = { cardId -> vm.reportCardLost(cardId) },
                             onSubmitRequest = { type, note -> vm.submitSupportRequest(type, note) },
@@ -116,6 +117,7 @@ class MainActivity : ComponentActivity() {
                             onCancelTopupOrder = { id -> vm.cancelTopupOrder(id) },
                             onLoadMoreTransactions = { vm.loadMoreTransactions() },
                             onLoadMoreAccessLogs = { vm.loadMoreAccessLogs() },
+                            onShowInfo = { msg -> vm.showInfo(msg) },
                             onLogout = { vm.logout() }
                         )
                     }

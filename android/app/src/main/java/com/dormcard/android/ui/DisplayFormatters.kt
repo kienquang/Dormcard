@@ -3,7 +3,10 @@ package com.dormcard.android.ui
 import com.dormcard.android.data.CardViewDto
 import com.dormcard.android.data.InvoiceDetailDto
 import com.dormcard.android.data.InvoiceDto
+import com.dormcard.android.data.NfcCardClient
+import com.dormcard.android.data.StudentDto
 import com.dormcard.android.data.TopupOrderDto
+import com.dormcard.android.data.TransactionDto
 import com.dormcard.android.data.VirtualCardApplet
 import java.text.NumberFormat
 import java.text.SimpleDateFormat
@@ -16,6 +19,19 @@ data class UnpaidSummary(
     val totalAmount: Long,
     val hint: String,
     val isEnough: Boolean
+)
+
+data class TransactionSummary(
+    val totalTopup: Long,
+    val totalSpend: Long,
+    val count: Int
+)
+
+data class ChipComparisonRow(
+    val label: String,
+    val chipValue: String,
+    val serverValue: String,
+    val matches: Boolean
 )
 
 object DisplayFormatters {
@@ -190,5 +206,58 @@ object DisplayFormatters {
             hint = "Số dư thẻ ${formatVnd(card.balance)}, đủ để đóng tất cả. Mang thẻ tới quầy thu phí để thanh toán.",
             isEnough = true
         )
+    }
+
+    fun summarizeTransactions(transactions: List<TransactionDto>): TransactionSummary {
+        var topup = 0L
+        var spend = 0L
+        for (tx in transactions) {
+            if (tx.type == 1) topup += tx.amount else spend += tx.amount
+        }
+        return TransactionSummary(totalTopup = topup, totalSpend = spend, count = transactions.size)
+    }
+
+    fun compareChipWithServer(
+        card: CardViewDto?,
+        profile: StudentDto?,
+        nfcBalance: NfcCardClient.NfcBalance?,
+        nfcProfile: NfcCardClient.NfcProfile?
+    ): List<ChipComparisonRow> {
+        val rows = mutableListOf<ChipComparisonRow>()
+        if (nfcBalance != null && card != null) {
+            rows += ChipComparisonRow(
+                label = "Số dư ví",
+                chipValue = formatVnd(nfcBalance.balance),
+                serverValue = formatVnd(card.balance),
+                matches = nfcBalance.balance == card.balance
+            )
+            rows += ChipComparisonRow(
+                label = "Số lần giao dịch",
+                chipValue = "#${nfcBalance.counter}",
+                serverValue = "#${card.lastCounter}",
+                matches = nfcBalance.counter == card.lastCounter
+            )
+        }
+        if (nfcProfile != null && profile != null) {
+            val pairs = listOf(
+                Triple("Mã sinh viên", nfcProfile.studentCode, profile.studentCode),
+                Triple("Họ tên", nfcProfile.fullName, profile.fullName),
+                Triple("Ngày sinh", formatDateStr(nfcProfile.dateOfBirth), formatDateStr(profile.dateOfBirth)),
+                Triple("Lớp", nfcProfile.className, profile.className),
+                Triple("Phòng", nfcProfile.roomCode, profile.roomCode),
+                Triple("Hạn hợp đồng", formatDateStr(nfcProfile.contractEnd), formatDateStr(profile.contractEnd))
+            )
+            for ((label, chipRaw, serverRaw) in pairs) {
+                val chipVal = chipRaw?.trim().takeUnless { it.isNullOrBlank() } ?: "—"
+                val serverVal = serverRaw?.trim().takeUnless { it.isNullOrBlank() } ?: "—"
+                rows += ChipComparisonRow(
+                    label = label,
+                    chipValue = chipVal,
+                    serverValue = serverVal,
+                    matches = chipVal.equals(serverVal, ignoreCase = true)
+                )
+            }
+        }
+        return rows
     }
 }

@@ -21,7 +21,9 @@ object NfcCardClient {
     private const val INS_UNBLOCK_PUK: Byte = 0x22
     private const val INS_GET_STATUS: Byte = 0x24
     private const val INS_LOGOUT: Byte = 0x25
+    private const val INS_SET_FIELD: Byte = 0x30
     private const val INS_GET_FIELD: Byte = 0x31
+    private const val INS_WRITE_PHOTO: Byte = 0x32
     private const val INS_READ_PHOTO: Byte = 0x33
     private const val INS_BALANCE: Byte = 0x40
 
@@ -33,7 +35,9 @@ object NfcCardClient {
     private const val FIELD_CONTRACT_END: Byte = 0x06
     private const val FIELD_PHOTO_LEN: Byte = 0x10
 
-    private const val PHOTO_MAX = 4096
+    private const val MAX_FULL_NAME_BYTES = 48
+    private const val MAX_CLASS_NAME_BYTES = 32
+    const val PHOTO_MAX = 4096
     private const val PHOTO_CHUNK = 192
 
     data class NfcCardSnapshot(
@@ -130,6 +134,89 @@ object NfcCardClient {
         } else {
             NfcOpResult(false, sw, describeSw(sw), snap)
         }
+    }
+
+    /**
+     * Ghi các trường sinh viên được phép sửa (Họ tên, Lớp) và ảnh thẻ xuống chip NFC sau khi xác thực PIN.
+     */
+    fun syncEditableProfileToChip(
+        tag: Tag,
+        pin: String,
+        fullName: String?,
+        className: String?,
+        photoBytes: ByteArray?
+    ): NfcOpResult = withIsoDep(tag) { iso ->
+        selectApplet(iso)
+        val pinBytes = pin.toByteArray(StandardCharsets.US_ASCII)
+        val verifySw = sendApduSw(iso, buildApdu(CLA_DORM, INS_VERIFY_PIN, 0x00, 0x00, pinBytes))
+        if (verifySw != VirtualCardApplet.SW_OK) {
+            val snap = runCatching { getStatusInternal(iso) }.getOrNull()
+            return@withIsoDep NfcOpResult(false, verifySw, describeSw(verifySw), snap)
+        }
+
+        if (!fullName.isNullOrBlank()) {
+            val bytes = truncateUtf8(fullName.trim(), MAX_FULL_NAME_BYTES)
+            val sw = sendApduSw(iso, buildApdu(CLA_DORM, INS_SET_FIELD, FIELD_FULL_NAME, 0x00, bytes))
+            if (sw != VirtualCardApplet.SW_OK) {
+                val snap = runCatching { getStatusInternal(iso) }.getOrNull()
+                runCatching { iso.transceive(buildApdu(CLA_DORM, INS_LOGOUT, 0x00, 0x00)) }
+                return@withIsoDep NfcOpResult(false, sw, describeSw(sw), snap)
+            }
+        }
+
+        if (!className.isNullOrBlank()) {
+            val bytes = truncateUtf8(className.trim(), MAX_CLASS_NAME_BYTES)
+            val sw = sendApduSw(iso, buildApdu(CLA_DORM, INS_SET_FIELD, FIELD_CLASS_NAME, 0x00, bytes))
+            if (sw != VirtualCardApplet.SW_OK) {
+                val snap = runCatching { getStatusInternal(iso) }.getOrNull()
+                runCatching { iso.transceive(buildApdu(CLA_DORM, INS_LOGOUT, 0x00, 0x00)) }
+                return@withIsoDep NfcOpResult(false, sw, describeSw(sw), snap)
+            }
+        }
+
+        if (photoBytes != null && photoBytes.isNotEmpty() && photoBytes.size <= PHOTO_MAX) {
+            var offset = 0
+            while (offset < photoBytes.size) {
+                val end = minOf(offset + PHOTO_CHUNK, photoBytes.size)
+                val chunk = photoBytes.copyOfRange(offset, end)
+                val sw = sendApduSw(
+                    iso,
+                    buildApdu(
+                        CLA_DORM,
+                        INS_WRITE_PHOTO,
+                        ((offset shr 8) and 0xFF).toByte(),
+                        (offset and 0xFF).toByte(),
+                        chunk
+                    )
+                )
+                if (sw != VirtualCardApplet.SW_OK) {
+                    val snap = runCatching { getStatusInternal(iso) }.getOrNull()
+                    runCatching { iso.transceive(buildApdu(CLA_DORM, INS_LOGOUT, 0x00, 0x00)) }
+                    return@withIsoDep NfcOpResult(false, sw, describeSw(sw), snap)
+                }
+                offset = end
+            }
+        }
+
+        val snap = getStatusInternal(iso)
+        val bal = runCatching { readBalanceInternal(iso) }.getOrNull()
+        val prof = runCatching { readProfileInternal(iso) }.getOrNull()?.takeIf { it.hasAnyField }
+        runCatching { iso.transceive(buildApdu(CLA_DORM, INS_LOGOUT, 0x00, 0x00)) }
+        NfcOpResult(true, VirtualCardApplet.SW_OK, "Đã đồng bộ hồ sơ và ảnh xuống thẻ NFC thành công.", snap, bal, prof)
+    }
+
+    internal fun truncateUtf8(text: String, maxBytes: Int): ByteArray {
+        val raw = text.toByteArray(StandardCharsets.UTF_8)
+        if (raw.size <= maxBytes) return raw
+        val sb = StringBuilder()
+        var used = 0
+        for (ch in text) {
+            val chLen = ch.toString().toByteArray(StandardCharsets.UTF_8).size
+            if (used + chLen > maxBytes) break
+            sb.append(ch)
+            used += chLen
+        }
+        return sb.toString().toByteArray(StandardCharsets.UTF_8)
     }
 
     private fun selectApplet(iso: IsoDep) {

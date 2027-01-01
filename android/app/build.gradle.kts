@@ -28,6 +28,20 @@ android {
         }
     }
 
+    flavorDimensions += "target"
+    productFlavors {
+        create("emulator") {
+            dimension = "target"
+            buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:8081/api/\"")
+        }
+        create("device") {
+            dimension = "target"
+            val deviceUrl = (project.findProperty("dormcard.deviceBaseUrl") as String?)
+                ?: "http://127.0.0.1:8081/api/"
+            buildConfigField("String", "API_BASE_URL", "\"$deviceUrl\"")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
@@ -39,6 +53,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

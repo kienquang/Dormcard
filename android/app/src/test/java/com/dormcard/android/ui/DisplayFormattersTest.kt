@@ -3,12 +3,16 @@ package com.dormcard.android.ui
 import com.dormcard.android.data.CardViewDto
 import com.dormcard.android.data.InvoiceDetailDto
 import com.dormcard.android.data.InvoiceDto
+import com.dormcard.android.data.NfcCardClient
+import com.dormcard.android.data.StudentDto
 import com.dormcard.android.data.TopupOrderDto
+import com.dormcard.android.data.TransactionDto
 import com.dormcard.android.data.VirtualCardApplet
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.nio.charset.StandardCharsets
 
 class DisplayFormattersTest {
 
@@ -82,5 +86,60 @@ class DisplayFormattersTest {
         val noCardSummary = DisplayFormatters.summarizeUnpaidInvoices(invoices, null)
         assertFalse(noCardSummary.isEnough)
         assertTrue(noCardSummary.hint.contains("chưa có thẻ"))
+    }
+
+    @Test
+    fun summarizesTransactionsAndComparesChipWithServer() {
+        val txs = listOf(
+            TransactionDto(1, "AA", 1, type = 1, amount = 200_000, serviceCode = 0, balanceAfter = 200_000, timestamp = 1000, terminalId = 1),
+            TransactionDto(2, "AA", 2, type = 2, amount = 35_000, serviceCode = 5, balanceAfter = 165_000, timestamp = 2000, terminalId = 1),
+            TransactionDto(3, "AA", 3, type = 2, amount = 15_000, serviceCode = 4, balanceAfter = 150_000, timestamp = 3000, terminalId = 1)
+        )
+        val summary = DisplayFormatters.summarizeTransactions(txs)
+        assertEquals(200_000L, summary.totalTopup)
+        assertEquals(50_000L, summary.totalSpend)
+        assertEquals(3, summary.count)
+
+        val card = CardViewDto(
+            cardId = "1122334455667788",
+            studentId = 1,
+            studentCode = "DM0001",
+            fullName = "Nguyễn Văn An",
+            state = VirtualCardApplet.STATE_ACTIVE,
+            balance = 150_000,
+            lastCounter = 3
+        )
+        val profile = StudentDto(
+            id = 1,
+            studentCode = "DM0001",
+            fullName = "Nguyễn Văn An",
+            dateOfBirth = "2004-08-27",
+            className = "CT7A",
+            roomCode = "A101",
+            contractEnd = "2027-06-30"
+        )
+        val rows = DisplayFormatters.compareChipWithServer(
+            card = card,
+            profile = profile,
+            nfcBalance = NfcCardClient.NfcBalance(balance = 140_000, counter = 3),
+            nfcProfile = NfcCardClient.NfcProfile(
+                studentCode = "DM0001",
+                fullName = "Nguyễn Văn An",
+                dateOfBirth = "27082004",
+                className = "CT7A",
+                roomCode = "A101",
+                contractEnd = "30062027"
+            )
+        )
+        assertEquals(8, rows.size)
+        assertFalse(rows[0].matches) // balance mismatch 140k vs 150k
+        assertTrue(rows[1].matches)  // counter match
+        assertTrue(rows.drop(1).all { it.matches })
+
+        // Verify UTF-8 safe truncation for Vietnamese names
+        val truncated = NfcCardClient.truncateUtf8("Nguyễn Hoàng Phương Anh Minh Khôi Đức Thịnh", 32)
+        assertTrue(truncated.size <= 32)
+        val decoded = String(truncated, StandardCharsets.UTF_8)
+        assertFalse(decoded.contains('\uFFFD'))
     }
 }

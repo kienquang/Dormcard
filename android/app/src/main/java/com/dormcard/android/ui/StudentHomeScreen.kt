@@ -24,16 +24,19 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.AddCard
+import androidx.compose.material.icons.filled.ContentCopy
 import androidx.compose.material.icons.filled.CreditCard
 import androidx.compose.material.icons.filled.DoorFront
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Key
 import androidx.compose.material.icons.filled.LockOpen
+import androidx.compose.material.icons.filled.Nfc
 import androidx.compose.material.icons.filled.Receipt
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.ReportProblem
 import androidx.compose.material.icons.filled.SupportAgent
 import androidx.compose.material.icons.filled.SwapHoriz
+import androidx.compose.material.icons.filled.Sync
 import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material3.AlertDialog
@@ -43,6 +46,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
@@ -54,6 +58,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,6 +71,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -95,6 +102,7 @@ fun StudentHomeScreen(
     onSwitchCard: () -> Unit,
     onChangePin: (cardId: String, oldPin: String, newPin: String) -> Unit,
     onUnblockPuk: (cardId: String, puk: String, newPin: String) -> Unit,
+    onSyncProfileToNfc: (cardId: String, pin: String) -> Unit,
     onChangeAccountPassword: (oldPw: String, newPw: String) -> Unit,
     onReportLost: (cardId: String) -> Unit,
     onSubmitRequest: (type: String, note: String) -> Unit,
@@ -102,12 +110,14 @@ fun StudentHomeScreen(
     onCancelTopupOrder: (id: Long) -> Unit,
     onLoadMoreTransactions: () -> Unit,
     onLoadMoreAccessLogs: () -> Unit,
+    onShowInfo: (String) -> Unit,
     onLogout: () -> Unit
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
 
     var showChangePinDialog by remember { mutableStateOf(false) }
     var showUnblockPukDialog by remember { mutableStateOf(false) }
+    var showNfcSyncDialog by remember { mutableStateOf(false) }
     var showChangeAccountPwDialog by remember { mutableStateOf(false) }
     var showLostDialog by remember { mutableStateOf(false) }
     var showRequestDialog by remember { mutableStateOf(false) }
@@ -117,6 +127,8 @@ fun StudentHomeScreen(
     var newPinInput by remember { mutableStateOf("") }
     var confirmPinInput by remember { mutableStateOf("") }
     var pinDialogError by remember { mutableStateOf<String?>(null) }
+
+    var nfcSyncPinInput by remember { mutableStateOf("") }
 
     var oldAccountPwInput by remember { mutableStateOf("") }
     var newAccountPwInput by remember { mutableStateOf("") }
@@ -228,72 +240,83 @@ fun StudentHomeScreen(
                     CircularProgressIndicator(color = IndigoPrimary)
                 }
             } else {
-                when (selectedTab) {
-                    0 -> CardAndProfileTab(
-                        profile = state.profile,
-                        photoBitmap = state.photoBitmap ?: state.nfcPhotoBitmap,
-                        card = selectedCard,
-                        chip = chipStatus,
-                        nfcBalance = nfcBalance,
-                        nfcProfile = nfcProfile,
-                        chipSyncMode = state.chipSyncMode,
-                        isActionLoading = state.isActionLoading,
-                        onOpenChangePin = {
-                            oldPinInput = ""
-                            newPinInput = ""
-                            confirmPinInput = ""
-                            pinDialogError = null
-                            showChangePinDialog = true
-                        },
-                        onOpenUnblockPuk = {
-                            pukInput = ""
-                            pukNewPinInput = ""
-                            showUnblockPukDialog = true
-                        },
-                        onOpenLostDialog = { showLostDialog = true },
-                        onOpenRequestProfileUpdate = {
-                            requestType = "UPDATE_PROFILE"
-                            requestNote = ""
-                            showRequestDialog = true
-                        },
-                        onOpenChangeAccountPw = {
-                            oldAccountPwInput = ""
-                            newAccountPwInput = ""
-                            confirmAccountPwInput = ""
-                            accountPwError = null
-                            showChangeAccountPwDialog = true
-                        }
-                    )
+                PullToRefreshBox(
+                    isRefreshing = state.isLoading,
+                    onRefresh = onRefresh,
+                    modifier = Modifier.fillMaxSize()
+                ) {
+                    when (selectedTab) {
+                        0 -> CardAndProfileTab(
+                            profile = state.profile,
+                            photoBitmap = state.photoBitmap ?: state.nfcPhotoBitmap,
+                            card = selectedCard,
+                            chip = chipStatus,
+                            nfcBalance = nfcBalance,
+                            nfcProfile = nfcProfile,
+                            chipSyncMode = state.chipSyncMode,
+                            isActionLoading = state.isActionLoading,
+                            onOpenChangePin = {
+                                oldPinInput = ""
+                                newPinInput = ""
+                                confirmPinInput = ""
+                                pinDialogError = null
+                                showChangePinDialog = true
+                            },
+                            onOpenUnblockPuk = {
+                                pukInput = ""
+                                pukNewPinInput = ""
+                                showUnblockPukDialog = true
+                            },
+                            onOpenSyncToNfc = {
+                                nfcSyncPinInput = ""
+                                showNfcSyncDialog = true
+                            },
+                            onOpenLostDialog = { showLostDialog = true },
+                            onOpenRequestProfileUpdate = {
+                                requestType = "UPDATE_PROFILE"
+                                requestNote = ""
+                                showRequestDialog = true
+                            },
+                            onOpenChangeAccountPw = {
+                                oldAccountPwInput = ""
+                                newAccountPwInput = ""
+                                confirmAccountPwInput = ""
+                                accountPwError = null
+                                showChangeAccountPwDialog = true
+                            }
+                        )
 
-                    1 -> TransactionsTab(
-                        transactions = state.transactions,
-                        total = state.transactionsTotal,
-                        isLoadingMore = state.isLoadingMoreTx,
-                        onLoadMore = onLoadMoreTransactions
-                    )
-                    2 -> AccessLogsTab(
-                        logs = state.accessLogs,
-                        total = state.accessLogsTotal,
-                        isLoadingMore = state.isLoadingMoreAccess,
-                        onLoadMore = onLoadMoreAccessLogs
-                    )
-                    3 -> BillingAndSupportTab(
-                        invoices = state.invoices,
-                        card = selectedCard,
-                        studentCode = state.profile?.studentCode,
-                        topupOrders = state.topupOrders,
-                        requests = state.supportRequests,
-                        onOpenTopup = {
-                            topupAmountStr = "200000"
-                            showTopupDialog = true
-                        },
-                        onCancelTopup = onCancelTopupOrder,
-                        onOpenSupportRequest = {
-                            requestType = "OTHER"
-                            requestNote = ""
-                            showRequestDialog = true
-                        }
-                    )
+                        1 -> TransactionsTab(
+                            transactions = state.transactions,
+                            total = state.transactionsTotal,
+                            isLoadingMore = state.isLoadingMoreTx,
+                            onLoadMore = onLoadMoreTransactions
+                        )
+                        2 -> AccessLogsTab(
+                            logs = state.accessLogs,
+                            total = state.accessLogsTotal,
+                            isLoadingMore = state.isLoadingMoreAccess,
+                            onLoadMore = onLoadMoreAccessLogs
+                        )
+                        3 -> BillingAndSupportTab(
+                            invoices = state.invoices,
+                            card = selectedCard,
+                            studentCode = state.profile?.studentCode,
+                            topupOrders = state.topupOrders,
+                            requests = state.supportRequests,
+                            onOpenTopup = {
+                                topupAmountStr = "200000"
+                                showTopupDialog = true
+                            },
+                            onCancelTopup = onCancelTopupOrder,
+                            onCopyReference = { ref -> onShowInfo("Đã sao chép mã nộp tiền: $ref") },
+                            onOpenSupportRequest = {
+                                requestType = "OTHER"
+                                requestNote = ""
+                                showRequestDialog = true
+                            }
+                        )
+                    }
                 }
             }
         }
@@ -465,6 +488,59 @@ fun StudentHomeScreen(
             },
             dismissButton = {
                 TextButton(onClick = { showUnblockPukDialog = false }) { Text("Hủy") }
+            }
+        )
+    }
+
+    if (showNfcSyncDialog && selectedCard != null) {
+        var showSyncPin by remember { mutableStateOf(false) }
+        AlertDialog(
+            onDismissRequest = { showNfcSyncDialog = false },
+            containerColor = Color.White,
+            shape = RoundedCornerShape(16.dp),
+            title = { Text("Đồng bộ hồ sơ xuống thẻ NFC", fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Giữ thẻ NFC sát mặt lưng điện thoại và nhập mã PIN để cập nhật họ tên, lớp và ảnh thẻ từ máy chủ xuống thẻ.",
+                        fontSize = 12.sp,
+                        color = Color(0xFF475569)
+                    )
+                    OutlinedTextField(
+                        value = nfcSyncPinInput,
+                        onValueChange = { nfcSyncPinInput = it.filter { c -> c.isDigit() }.take(6) },
+                        label = { Text("Mã PIN") },
+                        trailingIcon = {
+                            IconButton(onClick = { showSyncPin = !showSyncPin }) {
+                                Icon(
+                                    imageVector = if (showSyncPin) Icons.Default.VisibilityOff else Icons.Default.Visibility,
+                                    contentDescription = if (showSyncPin) "Ẩn PIN" else "Hiện PIN"
+                                )
+                            }
+                        },
+                        visualTransformation = if (showSyncPin) VisualTransformation.None else PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+                        singleLine = true,
+                        shape = RoundedCornerShape(10.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        val pin = nfcSyncPinInput
+                        nfcSyncPinInput = ""
+                        showNfcSyncDialog = false
+                        onSyncProfileToNfc(selectedCard.cardId, pin)
+                    },
+                    enabled = nfcSyncPinInput.length == 6,
+                    shape = RoundedCornerShape(10.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = IndigoPrimary)
+                ) { Text("Đồng bộ ngay") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNfcSyncDialog = false }) { Text("Hủy") }
             }
         )
     }
@@ -707,6 +783,7 @@ private fun CardAndProfileTab(
     isActionLoading: Boolean,
     onOpenChangePin: () -> Unit,
     onOpenUnblockPuk: () -> Unit,
+    onOpenSyncToNfc: () -> Unit,
     onOpenLostDialog: () -> Unit,
     onOpenRequestProfileUpdate: () -> Unit,
     onOpenChangeAccountPw: () -> Unit
@@ -939,7 +1016,8 @@ private fun CardAndProfileTab(
             }
         }
 
-        if (nfcProfile != null && nfcProfile.hasAnyField) {
+        val comparisonRows = DisplayFormatters.compareChipWithServer(card, profile, nfcBalance, nfcProfile)
+        if (comparisonRows.isNotEmpty()) {
             item {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -951,13 +1029,83 @@ private fun CardAndProfileTab(
                         modifier = Modifier.padding(16.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("Thông tin trên thẻ NFC", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = IndigoPrimary)
-                        InfoRow("Mã SV trên thẻ", nfcProfile.studentCode ?: "—")
-                        InfoRow("Họ tên trên thẻ", nfcProfile.fullName ?: "—")
-                        InfoRow("Ngày sinh", formatDateStr(nfcProfile.dateOfBirth))
-                        InfoRow("Lớp", nfcProfile.className ?: "—")
-                        InfoRow("Phòng", nfcProfile.roomCode ?: "—")
-                        InfoRow("Hạn hợp đồng", formatDateStr(nfcProfile.contractEnd))
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            Icon(Icons.Default.Nfc, contentDescription = null, tint = IndigoPrimary, modifier = Modifier.size(18.dp))
+                            Text("Đối chiếu thẻ NFC và máy chủ", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = IndigoPrimary)
+                        }
+                        comparisonRows.forEach { row ->
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(row.label, fontSize = 12.sp, color = Color(0xFF64748B))
+                                    Text(
+                                        text = if (row.matches) row.chipValue else "Thẻ: ${row.chipValue} · Máy chủ: ${row.serverValue}",
+                                        fontSize = 12.sp,
+                                        fontWeight = FontWeight.Medium,
+                                        color = SlateText
+                                    )
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .background(
+                                            if (row.matches) Color(0xFFF0FDF4) else Color(0xFFFFFBEB),
+                                            RoundedCornerShape(4.dp)
+                                        )
+                                        .padding(horizontal = 7.dp, vertical = 2.dp)
+                                ) {
+                                    Text(
+                                        text = if (row.matches) "Khớp" else "Lệch",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (row.matches) EmeraldOk else AmberWarn
+                                    )
+                                }
+                            }
+                        }
+                        if (chipSyncMode == "NFC" && card != null && card.state == VirtualCardApplet.STATE_ACTIVE && !card.blacklisted) {
+                            Spacer(modifier = Modifier.height(2.dp))
+                            OutlinedButton(
+                                onClick = onOpenSyncToNfc,
+                                enabled = !isActionLoading,
+                                modifier = Modifier.fillMaxWidth().height(42.dp),
+                                shape = RoundedCornerShape(8.dp)
+                            ) {
+                                Icon(Icons.Default.Sync, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Text("Đồng bộ hồ sơ & ảnh xuống thẻ NFC", fontSize = 12.sp)
+                            }
+                        }
+                    }
+                }
+            }
+        } else if (card != null) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Icon(Icons.Default.Nfc, contentDescription = null, tint = IndigoPrimary, modifier = Modifier.size(20.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Kiểm tra & đối chiếu thẻ NFC", fontWeight = FontWeight.SemiBold, fontSize = 13.sp, color = SlateText)
+                            Text(
+                                "Chạm thẻ vật lý vào mặt lưng điện thoại để đọc số dư, đối chiếu hoặc đồng bộ hồ sơ trực tiếp.",
+                                fontSize = 11.sp,
+                                color = Color(0xFF64748B)
+                            )
+                        }
                     }
                 }
             }
@@ -972,45 +1120,90 @@ private fun TransactionsTab(
     isLoadingMore: Boolean,
     onLoadMore: () -> Unit
 ) {
-    if (transactions.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Chưa có giao dịch nào.", color = Color(0xFF64748B), fontSize = 14.sp)
+    var filter by remember { mutableIntStateOf(0) } // 0 = Tất cả, 1 = Nạp tiền, 2 = Thanh toán
+    val summary = remember(transactions) { DisplayFormatters.summarizeTransactions(transactions) }
+    val filtered = remember(transactions, filter) {
+        when (filter) {
+            1 -> transactions.filter { it.type == 1 }
+            2 -> transactions.filter { it.type != 1 }
+            else -> transactions
         }
-        return
     }
+
     LazyColumn(
         contentPadding = PaddingValues(vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(transactions, key = { it.id }) { tx ->
-            val isTopup = tx.type == 1
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, Color(0xFFE2E8F0))
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+        if (transactions.isNotEmpty()) {
+            item {
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(10.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(translateServiceCode(tx.serviceCode, tx.type), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
-                        Text(
-                            "Quầy #${tx.terminalId} · ${formatEpoch(tx.timestamp)}",
-                            fontSize = 11.sp,
-                            color = Color(0xFF64748B)
-                        )
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column {
+                            Text("Tổng nạp", fontSize = 11.sp, color = Color(0xFF64748B))
+                            Text("+${formatVnd(summary.totalTopup)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = EmeraldOk)
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text("Tổng chi", fontSize = 11.sp, color = Color(0xFF64748B))
+                            Text("-${formatVnd(summary.totalSpend)}", fontWeight = FontWeight.Bold, fontSize = 14.sp, color = SlateText)
+                        }
                     }
-                    Column(horizontalAlignment = Alignment.End) {
-                        Text(
-                            "${if (isTopup) "+" else "-"}${formatVnd(tx.amount)}",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 14.sp,
-                            color = if (isTopup) EmeraldOk else SlateText
-                        )
-                        Text("Còn: ${formatVnd(tx.balanceAfter)}", fontSize = 11.sp, color = Color(0xFF64748B))
+                }
+            }
+        }
+
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = filter == 0, onClick = { filter = 0 }, label = { Text("Tất cả", fontSize = 12.sp) })
+                FilterChip(selected = filter == 1, onClick = { filter = 1 }, label = { Text("Nạp tiền", fontSize = 12.sp) })
+                FilterChip(selected = filter == 2, onClick = { filter = 2 }, label = { Text("Thanh toán", fontSize = 12.sp) })
+            }
+        }
+
+        if (filtered.isEmpty()) {
+            item {
+                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp), contentAlignment = Alignment.Center) {
+                    Text("Chưa có giao dịch phù hợp.", color = Color(0xFF64748B), fontSize = 14.sp)
+                }
+            }
+        } else {
+            items(filtered, key = { it.id }) { tx ->
+                val isTopup = tx.type == 1
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0))
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(translateServiceCode(tx.serviceCode, tx.type), fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                            Text(
+                                "Quầy #${tx.terminalId} · ${formatEpoch(tx.timestamp)}",
+                                fontSize = 11.sp,
+                                color = Color(0xFF64748B)
+                            )
+                        }
+                        Column(horizontalAlignment = Alignment.End) {
+                            Text(
+                                "${if (isTopup) "+" else "-"}${formatVnd(tx.amount)}",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp,
+                                color = if (isTopup) EmeraldOk else SlateText
+                            )
+                            Text("Còn: ${formatVnd(tx.balanceAfter)}", fontSize = 11.sp, color = Color(0xFF64748B))
+                        }
                     }
                 }
             }
@@ -1040,50 +1233,74 @@ private fun AccessLogsTab(
     isLoadingMore: Boolean,
     onLoadMore: () -> Unit
 ) {
-    if (logs.isEmpty()) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text("Chưa có lượt ra/vào cổng nào.", color = Color(0xFF64748B), fontSize = 14.sp)
+    var filter by remember { mutableIntStateOf(0) } // 0 = Tất cả, 1 = Hợp lệ, 2 = Vi phạm giới nghiêm
+    val violationCount = remember(logs) { logs.count { it.result == 1 } }
+    val filtered = remember(logs, filter) {
+        when (filter) {
+            1 -> logs.filter { it.result != 1 }
+            2 -> logs.filter { it.result == 1 }
+            else -> logs
         }
-        return
     }
+
     LazyColumn(
         contentPadding = PaddingValues(vertical = 14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        items(logs, key = { "${it.cardId}-${it.sequence}-${it.timestamp}" }) { log ->
-            val violation = log.result == 1
-            val badgeBg = if (violation) Color(0xFFFFFBEB) else Color(0xFFF0FDF4)
-            val badgeFg = if (violation) AmberWarn else EmeraldOk
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(8.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = BorderStroke(1.dp, if (violation) AmberWarn.copy(alpha = 0.5f) else Color(0xFFE2E8F0))
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth().padding(14.dp),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(selected = filter == 0, onClick = { filter = 0 }, label = { Text("Tất cả", fontSize = 12.sp) })
+                FilterChip(selected = filter == 1, onClick = { filter = 1 }, label = { Text("Hợp lệ", fontSize = 12.sp) })
+                FilterChip(
+                    selected = filter == 2,
+                    onClick = { filter = 2 },
+                    label = { Text(if (violationCount > 0) "Vi phạm ($violationCount)" else "Vi phạm", fontSize = 12.sp) }
+                )
+            }
+        }
+
+        if (filtered.isEmpty()) {
+            item {
+                Box(modifier = Modifier.fillMaxWidth().padding(vertical = 36.dp), contentAlignment = Alignment.Center) {
+                    Text("Chưa có lượt ra/vào phù hợp.", color = Color(0xFF64748B), fontSize = 14.sp)
+                }
+            }
+        } else {
+            items(filtered, key = { "${it.cardId}-${it.sequence}-${it.timestamp}" }) { log ->
+                val violation = log.result == 1
+                val badgeBg = if (violation) Color(0xFFFFFBEB) else Color(0xFFF0FDF4)
+                val badgeFg = if (violation) AmberWarn else EmeraldOk
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(8.dp),
+                    colors = CardDefaults.cardColors(containerColor = Color.White),
+                    border = BorderStroke(1.dp, if (violation) AmberWarn.copy(alpha = 0.5f) else Color(0xFFE2E8F0))
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                        Text(
-                            "${if (log.direction == 1) "Vào KTX" else "Ra KTX"} — Cổng #${log.gateId}",
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 14.sp
-                        )
-                        Text(formatEpoch(log.timestamp), fontSize = 11.sp, color = Color(0xFF64748B))
-                    }
-                    Box(
-                        modifier = Modifier
-                            .background(badgeBg, RoundedCornerShape(4.dp))
-                            .padding(horizontal = 8.dp, vertical = 4.dp)
+                    Row(
+                        modifier = Modifier.fillMaxWidth().padding(14.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = if (violation) "Quá giờ giới nghiêm" else "Hợp lệ",
-                            color = badgeFg,
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Column(verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                            Text(
+                                "${if (log.direction == 1) "Vào KTX" else "Ra KTX"} — Cổng #${log.gateId}",
+                                fontWeight = FontWeight.SemiBold,
+                                fontSize = 14.sp
+                            )
+                            Text(formatEpoch(log.timestamp), fontSize = 11.sp, color = Color(0xFF64748B))
+                        }
+                        Box(
+                            modifier = Modifier
+                                .background(badgeBg, RoundedCornerShape(4.dp))
+                                .padding(horizontal = 8.dp, vertical = 4.dp)
+                        ) {
+                            Text(
+                                text = if (violation) "Quá giờ giới nghiêm" else "Hợp lệ",
+                                color = badgeFg,
+                                fontSize = 11.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                     }
                 }
             }
@@ -1115,11 +1332,19 @@ private fun BillingAndSupportTab(
     requests: List<SupportRequestDto>,
     onOpenTopup: () -> Unit,
     onCancelTopup: (Long) -> Unit,
+    onCopyReference: (String) -> Unit,
     onOpenSupportRequest: () -> Unit
 ) {
+    val clipboard = LocalClipboardManager.current
+    var invoiceFilter by remember { mutableIntStateOf(0) } // 0 = Tất cả, 1 = Chưa đóng, 2 = Đã đóng
     val unpaidSummary = DisplayFormatters.summarizeUnpaidInvoices(invoices, card)
-    val sortedInvoices = remember(invoices) {
-        invoices.sortedWith(compareBy<InvoiceDto> { it.paid }.thenBy { it.period })
+    val sortedInvoices = remember(invoices, invoiceFilter) {
+        val base = invoices.sortedWith(compareBy<InvoiceDto> { it.paid }.thenBy { it.period })
+        when (invoiceFilter) {
+            1 -> base.filterNot { it.paid }
+            2 -> base.filter { it.paid }
+            else -> base
+        }
     }
 
     LazyColumn(
@@ -1184,9 +1409,18 @@ private fun BillingAndSupportTab(
             }
         }
 
-        item { Text("Khoản thu KTX (${invoices.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp) }
+        item {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text("Khoản thu KTX (${invoices.size})", fontWeight = FontWeight.Bold, fontSize = 14.sp)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(selected = invoiceFilter == 0, onClick = { invoiceFilter = 0 }, label = { Text("Tất cả", fontSize = 12.sp) })
+                    FilterChip(selected = invoiceFilter == 1, onClick = { invoiceFilter = 1 }, label = { Text("Chưa đóng", fontSize = 12.sp) })
+                    FilterChip(selected = invoiceFilter == 2, onClick = { invoiceFilter = 2 }, label = { Text("Đã đóng", fontSize = 12.sp) })
+                }
+            }
+        }
         if (sortedInvoices.isEmpty()) {
-            item { Text("Không có khoản thu nào.", fontSize = 13.sp, color = Color(0xFF64748B)) }
+            item { Text("Không có khoản thu phù hợp.", fontSize = 13.sp, color = Color(0xFF64748B)) }
         } else {
             items(sortedInvoices, key = { "inv-${it.id}" }) { inv ->
                 val meterLine = DisplayFormatters.formatMeterSummary(inv.detail)
@@ -1272,9 +1506,24 @@ private fun BillingAndSupportTab(
                                 Text(meta, fontSize = 11.sp, color = Color(0xFF64748B))
                             }
                         }
-                        if (ord.status == "WAITING_PAYMENT") {
-                            TextButton(onClick = { onCancelTopup(ord.id) }) {
-                                Text("Hủy lệnh", color = RedDanger, fontSize = 12.sp)
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(
+                                onClick = {
+                                    clipboard.setText(AnnotatedString(refText))
+                                    onCopyReference(refText)
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.ContentCopy,
+                                    contentDescription = "Sao chép mã nạp tiền",
+                                    tint = IndigoPrimary,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            if (ord.status == "WAITING_PAYMENT") {
+                                TextButton(onClick = { onCancelTopup(ord.id) }) {
+                                    Text("Hủy lệnh", color = RedDanger, fontSize = 12.sp)
+                                }
                             }
                         }
                     }
